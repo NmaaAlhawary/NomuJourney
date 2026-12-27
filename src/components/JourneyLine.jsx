@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 // live, so it stays connected at every width, in RTL/LTR, and while sections animate in.
 export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
   const [geo, setGeo] = useState(null)
-  const drawRef = useRef(null), headRef = useRef(null)
+  const drawRef = useRef(null)
   const geoRef = useRef(null)
 
   useEffect(() => {
@@ -73,11 +73,6 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
       while (i < list.length - 1 && list[i + 1].eff <= target) i++
       const L = target <= list[0].eff ? 0 : list[i].len
       if (drawRef.current) drawRef.current.style.strokeDasharray = `${L} ${samples.total + 10}`
-      if (headRef.current) {
-        const pt = list[i]
-        headRef.current.setAttribute('cx', pt.x); headRef.current.setAttribute('cy', pt.y)
-        headRef.current.style.opacity = L > 4 && L < samples.total - 4 ? '1' : '0'
-      }
       ;(pointsRef.current || []).forEach((el, k) => el && el.classList.toggle('lit', k === 0 || L >= samples.rings[k] - 3))
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(paint) }
@@ -106,7 +101,6 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
     <svg className="journey-svg" width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} aria-hidden>
       <path className="jl-track" d={geo.d} strokeWidth={geo.sw} />
       <path ref={drawRef} className="jl-draw" d={geo.d} strokeWidth={geo.sw} style={{ strokeDasharray: '0 100000' }} />
-      <circle ref={headRef} className="jl-head" r={geo.sw * 1.1} cx="0" cy="0" />
     </svg>
   )
 }
