@@ -1351,3 +1351,18 @@ p { margin: 0; }
 .line-title.joined.short .lt-line:first-child { flex: 1 1 0; }
 .s6 { grid-template-areas: 'num' 't'; grid-template-columns: 1fr; row-gap: 8px; }
 @media (min-width: 900px) { .s6 { grid-template-areas: 'num' 't'; min-height: 200px; row-gap: 18px; } }
+/* eligibility → FAQ: one straight line in the gutter */
+.ef-wrap .journey-svg { z-index: 1; }
+.ef-wrap .section { position: relative; }
+.ef-wrap .section > .wrap { position: relative; z-index: 2; padding-inline-start: calc(16px + var(--jg)); }
+.faq-sec .faq-wrap { max-width: 1160px; }
+.faq-sec .faq { max-width: 860px; }
+/* footer logos without the white plate */
+.f2-brand .logos { background: none; padding: 0; border-radius: 0; }
+.f2-brand .logo-htux, .f2-brand .logo-nomu { mix-blend-mode: normal; }
+.f2-brand .logo-sep { background: rgba(255,255,255,.2); }
+/* steps: more room between cards and arrows */
+@media (min-width: 900px) {
+  .steps6 { gap: 52px; }
+  .s6-arrow { inset-inline-end: -41px; }
+}
