@@ -1295,3 +1295,7 @@ p { margin: 0; }
   .s6-t { font-size: 15.5px; }
   .s6-arrow { display: grid; place-items: center; position: absolute; top: 50%; inset-inline-end: -19px; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--primary); border: 1px solid var(--line); box-shadow: var(--shadow-sm); z-index: 2; }
 }
+/* joined titles: the far rule runs off to the page edge */
+.line-title.joined .lt-line { flex: 1; max-width: none; }
+.line-title.joined .lt-line:last-child { margin-inline-end: calc(-1 * max(16px, (100vw - 1160px) / 2 + 16px)); border-start-end-radius: 0; border-end-end-radius: 0; }
+.numbers-sec, .partners-sec { overflow-x: clip; }
