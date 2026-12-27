@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   LayoutDashboard, Users, Scale, Search, Download, X, Check, Clock, Ban, Flag, ShieldCheck, Armchair,
-  AlertTriangle, Timer, UserCheck, ChevronDown, Sparkles, Phone, Lock,
+  AlertTriangle, Timer, UserCheck, ChevronDown, Sparkles, Phone, Lock, FileText, BriefcaseBusiness, CodeXml, Globe, Award, Eye,
 } from 'lucide-react'
 import Shell, { Kpi, Bars, LoginCard } from './Shell.jsx'
 import { useApp, AREAS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { allApplicants, saveDecision, toCSV, SEATS_PER_UNI } from './data.js'
 import Icon from '../icons.jsx'
+import { openFile, fmtSize } from '../files.js'
 
 const SESSION = 'nomu-admin-session'
 
@@ -180,7 +181,13 @@ function Applicants({ rows, onOpen }) {
             <span className="at-name">
               <i className={`av av-${a.info.gender}`}>{(L(a.info.nameAr, a.info.nameEn) || '?').trim()[0]}</i>
               <b>{L(a.info.nameAr, a.info.nameEn)} {!a.demo && <em className="new-tag">{L('جديد', 'New')}</em>}</b>
-              <small dir="ltr">{a.ref}{a.flag && <i className="flag-tag"><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر؟', 'Duplicate ID?') : L('نص منسوخ؟', 'Copied text?')}</i>}</small>
+              <small dir="ltr">{a.ref}{a.flag && <i className="flag-tag"><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر؟', 'Duplicate ID?') : L('نص منسوخ؟', 'Copied text?')}</i>}
+                <span className="doc-dots">
+                  {a.info.cv && <i title={L('سيرة ذاتية', 'CV')}><FileText size={11} /></i>}
+                  {a.info.linkedin && <i title="LinkedIn"><BriefcaseBusiness size={11} /></i>}
+                  {a.info.github && <i title="GitHub"><CodeXml size={11} /></i>}
+                  {a.info.certs?.length > 0 && <i title={L('شهادات', 'Certificates')}><Award size={11} /> {a.info.certs.length}</i>}
+                </span></small>
             </span>
             <span className="at-uni">{uniShort(a.info.uni)}</span>
             <span className="at-path"><span className={`mini-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={14} /></span>{pw(a.pathway).name}</span>
@@ -215,6 +222,32 @@ function Status({ d, solid }) {
   const m = DEC_META[d]; if (!m) return null
   const I = m.icon
   return <span className={`status ${m.cls} ${solid ? 'solid' : ''}`}><I size={12} strokeWidth={2.5} /> {L(m.ar, m.en)}</span>
+}
+
+// ---------- CV, certificates and profile links ----------
+function Docs({ a }) {
+  const { L } = useApp()
+  const [missing, setMissing] = useState('')
+  const i = a.info
+  const open = async f => { setMissing(''); if (f.example || !(await openFile(f.key))) setMissing(f.example ? L('ملف توضيحي — غير متوفر', 'Example file — not available') : L('الملف غير موجود على هذا الجهاز', 'File isn’t on this device')) }
+  const links = [['linkedin', BriefcaseBusiness, 'LinkedIn'], ['github', CodeXml, 'GitHub'], ['portfolio', Globe, L('معرض الأعمال', 'Portfolio')]].filter(([k]) => i[k])
+  const files = [...(i.cv ? [[i.cv, FileText, L('السيرة الذاتية', 'CV')]] : []), ...(i.certs || []).map(c => [c, Award, L('شهادة', 'Certificate')])]
+  if (!files.length && !links.length) return <p className="dash-muted small">{L('لم يرفع مستندات أو روابط.', 'No documents or links.')}</p>
+  return (
+    <div className="d-docs">
+      {files.map(([f, I, t]) => (
+        <button type="button" key={f.key || f.name} className="d-doc" onClick={() => open(f)}>
+          <span className="d-doc-ic"><I size={18} /></span>
+          <span className="d-doc-txt"><b><bdi>{f.name}</bdi></b><small>{t} · {fmtSize(f.size)}</small></span>
+          <Eye size={16} className="d-doc-go" />
+        </button>
+      ))}
+      {links.map(([k, I, t]) => a.demo
+        ? <span key={k} className="d-doc link off" title={L('رابط توضيحي', 'Example link')}><span className="d-doc-ic"><I size={18} /></span><span className="d-doc-txt"><b>{t}</b><small dir="ltr">{i[k].replace(/^https?:\/\/(www\.)?/, '')}</small></span></span>
+        : <a key={k} className="d-doc link" href={i[k]} target="_blank" rel="noreferrer"><span className="d-doc-ic"><I size={18} /></span><span className="d-doc-txt"><b>{t}</b><small dir="ltr">{i[k].replace(/^https?:\/\/(www\.)?/, '')}</small></span><Eye size={16} className="d-doc-go" /></a>)}
+      {missing && <span className="dash-muted small">{missing}</span>}
+    </div>
+  )
 }
 
 // ---------- Drawer ----------
@@ -272,6 +305,9 @@ function Drawer({ a, onClose, onDecide }) {
             <span className={`chosen-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={22} /></span>
             <div><b>{pw(a.pathway).name}</b><small>{L(...AREAS[PATHWAYS[a.pathway].area])}{a.quiz?.suggested && a.quiz.suggested[0].k !== a.pathway ? ' · ' + L('اختار غير المقترح', 'chose other than suggested') : ''}</small></div>
           </div>
+
+          <h4>{L('السيرة الذاتية والحسابات', 'CV and profiles')}</h4>
+          <Docs a={a} />
 
           <h4>{L('البيانات', 'Details')}</h4>
           <dl className="kv">

@@ -51,6 +51,11 @@ export function demoApplicants() {
         nid: `${f ? 2 : 9}${String(Math.floor(r() * 1e9)).padStart(9, '0')}`, gender: f ? 'f' : 'm',
         uni, faculty, year: pick(YEARS), gov: pick(GOVS), phone: `7${pick(['7', '8', '9'])}${String(Math.floor(r() * 1e7)).padStart(7, '0')}`,
         referral: r() < 0.72 ? pick(amb).code : '',
+        // example documents/profiles — placeholders only, never links to real people
+        cv: { name: `CV-${(f ? F_EN : M_EN)[fi]}-${LAST_EN[li]}.pdf`, size: Math.round(90e3 + r() * 600e3), example: true },
+        linkedin: r() < 0.62 ? `linkedin.com/in/${(f ? F_EN : M_EN)[fi].toLowerCase()}-${LAST_EN[li].toLowerCase()}-example` : '',
+        github: faculty === 'it' || faculty === 'eng' ? (r() < 0.45 ? `github.com/${(f ? F_EN : M_EN)[fi].toLowerCase()}${n}` : '') : '',
+        certs: Array.from({ length: Math.floor(r() * 3) }, (_, k) => ({ name: ['Coursera-Python.pdf', 'Google-Data-Analytics.pdf', 'ICDL.pdf', 'Udemy-React.pdf', 'Cisco-CCNA.pdf'][(n + k) % 5], size: 2e5, example: true })),
       },
       quiz: { answers, suggested: ranked.slice(0, 2) },
       pathway: chosen,
@@ -101,8 +106,8 @@ export function saveDecision(id, decision, note = '') {
 }
 
 export function toCSV(rows) {
-  const head = ['ref', 'name_ar', 'name_en', 'national_id', 'gender', 'university', 'faculty', 'year', 'governorate', 'pathway', 'ambassador', 'sprint_days', 'score', 'ai_suggests', 'decision', 'example_data']
+  const head = ['ref', 'name_ar', 'name_en', 'national_id', 'gender', 'university', 'faculty', 'year', 'governorate', 'pathway', 'ambassador', 'cv', 'linkedin', 'github', 'portfolio', 'certificates', 'sprint_days', 'score', 'ai_suggests', 'decision', 'example_data']
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const lines = rows.map(a => [a.ref, a.info.nameAr, a.info.nameEn, a.info.nid, a.info.gender, a.info.uni, a.info.faculty, a.info.year, a.info.gov, PATHWAYS[a.pathway].en.name, a.info.referral, a.sprint, a.s.total, a.s.suggest, a.decision?.decision || '', a.demo ? 'yes' : 'no'].map(esc).join(','))
+  const lines = rows.map(a => [a.ref, a.info.nameAr, a.info.nameEn, a.info.nid, a.info.gender, a.info.uni, a.info.faculty, a.info.year, a.info.gov, PATHWAYS[a.pathway].en.name, a.info.referral, a.info.cv?.name, a.info.linkedin, a.info.github, a.info.portfolio, (a.info.certs || []).map(c => c.name).join('; '), a.sprint, a.s.total, a.s.suggest, a.decision?.decision || '', a.demo ? 'yes' : 'no'].map(esc).join(','))
   return '﻿' + [head.join(','), ...lines].join('\n')
 }

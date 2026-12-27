@@ -1,6 +1,8 @@
 import { useNavigate, Link } from 'react-router-dom'
-import { Pencil, Check, Send, UserRound, Compass } from 'lucide-react'
-import { useApp, rankPathways, age, readJSON, writeJSON, SUBMITTED, YEARS, blankApp } from '../store.jsx'
+import { useState } from 'react'
+import { Pencil, Check, Send, UserRound, Compass, FileText, Loader2 } from 'lucide-react'
+import { useApp, rankPathways, age, readJSON, writeJSON, SUBMITTED, YEARS, blankApp, toUrl } from '../store.jsx'
+import { claimFiles, openFile } from '../files.js'
 import Icon from '../icons.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
@@ -17,10 +19,17 @@ export default function StepReview() {
   const top = ranked[0]
   const allOk = c.truth && c.share && c.follow && c.ai
 
-  const submit = () => {
+  const [sending, setSending] = useState(false)
+  const submit = async () => {
+    setSending(true)
     const ref = 'NOMU-26-' + Math.random().toString(36).slice(2, 7).toUpperCase()
+    const docs = [i.cv, ...(i.certs || [])].filter(Boolean)
+    let moved = {}
+    try { moved = await claimFiles(docs.map(d => d.key), ref) } catch (e) { console.error(e) }
+    const re = d => d && ({ ...d, key: moved[d.key] || d.key })
+    const info = { ...i, cv: re(i.cv), certs: (i.certs || []).map(re), linkedin: toUrl(i.linkedin), github: toUrl(i.github), portfolio: toUrl(i.portfolio) }
     const record = {
-      ref, submittedAt: new Date().toISOString(), info: i,
+      ref, submittedAt: new Date().toISOString(), info,
       quiz: { answers: S.answers, suggested: answered ? ranked.slice(0, 2) : null },
       pathway: S.chosen, pathwayName: PATHWAYS[S.chosen].en.name, consents: c,
     }
@@ -41,6 +50,9 @@ export default function StepReview() {
     [L('الكلية', 'Faculty'), name(FACULTIES, i.faculty)],
     [L('التخصص', 'Major'), i.major],
     [L('السنة', 'Year'), yr ? L(yr[1], yr[2]) : '—'],
+    [L('السيرة الذاتية', 'CV'), i.cv ? <button type="button" className="file-link" onClick={() => openFile(i.cv.key)}><FileText size={14} /> <span dir="auto">{i.cv.name}</span></button> : '—'],
+    ...['linkedin', 'github', 'portfolio'].filter(k => i[k]).map(k => [{ linkedin: 'LinkedIn', github: 'GitHub', portfolio: L('معرض الأعمال', 'Portfolio') }[k], <a href={toUrl(i[k])} target="_blank" rel="noreferrer" dir="ltr" className="file-link">{i[k].replace(/^https?:\/\/(www\.)?/, '')}</a>]),
+    ...(i.certs?.length ? [[L('الشهادات', 'Certificates'), <span className="file-list">{i.certs.map(c => <button type="button" key={c.key} className="file-link" onClick={() => openFile(c.key)}><FileText size={14} /> <span dir="auto">{c.name}</span></button>)}</span>]] : []),
     ...(i.referral ? [[L('رمز السفير', 'Ambassador'), <span dir="ltr">{i.referral}</span>]] : []),
   ]
   const consents = [
@@ -101,8 +113,8 @@ export default function StepReview() {
       </section>
 
       <ActionBar>
-        <button className="btn btn-primary btn-lg btn-block" disabled={!allOk} onClick={submit}>
-          <Send size={18} /> {allOk ? L('إرسال الطلب', 'Submit application') : L('وافق على الشروط للإرسال', 'Agree to the terms to submit')}
+        <button className="btn btn-primary btn-lg btn-block" disabled={!allOk || sending} onClick={submit}>
+          {sending ? <Loader2 size={18} className="spin" /> : <Send size={18} />} {allOk ? L('إرسال الطلب', 'Submit application') : L('وافق على الشروط للإرسال', 'Agree to the terms to submit')}
         </button>
       </ActionBar>
     </>
