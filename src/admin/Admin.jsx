@@ -178,6 +178,7 @@ function Applicants({ rows, onOpen }) {
         {list.slice(0, 120).map(a => (
           <button className="at-row" key={a.id} onClick={() => onOpen(a.id)}>
             <span className="at-name">
+              <i className={`av av-${a.info.gender}`}>{(L(a.info.nameAr, a.info.nameEn) || '?').trim()[0]}</i>
               <b>{L(a.info.nameAr, a.info.nameEn)} {!a.demo && <em className="new-tag">{L('جديد', 'New')}</em>}</b>
               <small dir="ltr">{a.ref}{a.flag && <i className="flag-tag"><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر؟', 'Duplicate ID?') : L('نص منسوخ؟', 'Copied text?')}</i>}</small>
             </span>
