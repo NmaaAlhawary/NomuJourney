@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
-import { Navigate, useParams, Link, useSearchParams } from 'react-router-dom'
+import { Navigate, useParams, Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Check, CloudCheck, UserRound, Compass, ClipboardCheck, ShieldCheck, Timer } from 'lucide-react'
+import { X, Check, ChevronLeft, ChevronRight, CloudCheck, UserRound, Compass, ClipboardCheck, ShieldCheck, Timer } from 'lucide-react'
 import { Logos, BrandSwitch, LangButton } from '../components/Header.jsx'
 import { useApp, validateInfo } from '../store.jsx'
 import { QUIZ, PATHWAYS } from '../data.js'
 import Icon from '../icons.jsx'
-import StepDetails from './StepDetails.jsx'
+import StepDetails, { PAGES1 } from './StepDetails.jsx'
 import StepPathway from './StepPathway.jsx'
 import StepReview from './StepReview.jsx'
 
@@ -14,7 +14,8 @@ const base = import.meta.env.BASE_URL
 
 export default function Apply() {
   const { step } = useParams()
-  const { S, L, pw, setInfo } = useApp()
+  const { S, L, pw, setInfo, set, isAr } = useApp()
+  const nav = useNavigate()
   const n = Number(step)
   const [params] = useSearchParams()
   const ref = params.get('ref')
@@ -36,13 +37,32 @@ export default function Apply() {
   const fill = i => {
     if (i < n - 1) return 100
     if (i > n - 1) return 0
+    if (n === 1) return 6 + (Math.min(S.p1 || 0, PAGES1.length - 1) / PAGES1.length) * 94
     if (n === 2) return S.quizDone ? 92 : 8 + (answered / QUIZ.length) * 80
     return 12
   }
 
+  // app-bar back: walks back through the sub-screens before leaving the step
+  const back = () => {
+    if (n === 1) return S.p1 > 0 ? set({ p1: S.p1 - 1 }) : nav('/')
+    if (n === 2) {
+      if (S.quizDone) return set({ quizDone: false, qIndex: S.answers.length ? QUIZ.length - 1 : 0 })
+      if (S.qIndex > 0) return set({ qIndex: S.qIndex - 1 })
+      set({ p1: PAGES1.length - 1 }); return nav('/apply/1')
+    }
+    nav('/apply/2')
+  }
+  const Back = isAr ? ChevronRight : ChevronLeft
+
   return (
     <div className="apply-page">
       <header className="apply-head">
+        <div className="app-bar">
+          <button className="ab-btn" onClick={back} aria-label={L('رجوع', 'Back')}><Back size={22} /></button>
+          <div className="ab-title"><small>{L(`الخطوة ${n} من 3`, `Step ${n} of 3`)}</small><b>{steps[n - 1][1]}</b></div>
+          <LangButton />
+          <Link to="/" className="ab-btn" aria-label={L('إغلاق', 'Close')}><X size={20} /></Link>
+        </div>
         <div className="apply-head-row">
           <Logos />
           <span className="grow" />
