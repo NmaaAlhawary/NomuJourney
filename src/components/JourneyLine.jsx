@@ -1,44 +1,112 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-// Draws the continuous "journey line": from the hero node, down, along, and into the target ring.
-// Positions are measured, so it stays connected at every screen size and in RTL/LTR.
-export default function JourneyLine({ wrapRef, fromRef, toRef, bendRef }) {
+// The page-long "journey line". It starts at the hero node and passes through every
+// section's ring (points), drawing itself as the visitor scrolls. Points are measured
+// live, so it stays connected at every width, in RTL/LTR, and while sections animate in.
+export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
   const [geo, setGeo] = useState(null)
+  const drawRef = useRef(null), headRef = useRef(null)
+  const geoRef = useRef(null)
 
-  // useEffect (not layout): runs after the parent's ref is attached
   useEffect(() => {
+    let raf = 0
+
     const measure = () => {
-      const w = wrapRef.current, a = fromRef.current, b = toRef.current, bend = bendRef?.current
-      if (!w || !a || !b) return
-      const W = w.getBoundingClientRect(), A = a.getBoundingClientRect(), B = b.getBoundingClientRect()
-      const sx = A.left + A.width / 2 - W.left, sy = A.top + A.height / 2 - W.top
-      const ex = B.left + B.width / 2 - W.left, ey = B.top + B.height / 2 - W.top
+      const w = wrapRef.current
+      const els = (pointsRef.current || []).filter(Boolean)
+      if (!w || els.length < 2) return
+      const W = w.getBoundingClientRect()
+      const pts = els.map(el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - W.left, y: r.top + r.height / 2 - W.top } })
       const mobile = W.width < 560
       const sw = mobile ? 6 : W.width < 900 ? 8 : 10
-      // horizontal run sits a little below the hero, never too close to the target
-      const heroBottom = bend ? bend.getBoundingClientRect().bottom - W.top : (sy + ey) / 2
-      const r0 = mobile ? 36 : 64
-      let my = Math.min(heroBottom + (mobile ? 40 : 80), ey - r0 - 24)
-      const dx = ex - sx, dir = Math.sign(dx) || 1
-      const r = Math.max(0, Math.min(r0, Math.abs(dx) / 2, (my - sy) / 2, (ey - my) / 2))
-      const d = Math.abs(dx) < 2
-        ? `M ${sx} ${sy} V ${ey}`
-        : `M ${sx} ${sy} V ${my - r} Q ${sx} ${my} ${sx + dir * r} ${my} H ${ex - dir * r} Q ${ex} ${my} ${ex} ${my + r} V ${ey}`
-      setGeo({ w: W.width, h: W.height, d, sw })
+      const r0 = mobile ? 32 : 60
+      let d = `M ${pts[0].x} ${pts[0].y}`
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1]
+        const dx = b.x - a.x
+        if (Math.abs(dx) < 2) { d += ` V ${b.y}`; continue }
+        let my
+        if (i === 0 && bendRef?.current) {
+          const heroBottom = bendRef.current.getBoundingClientRect().bottom - W.top
+          my = Math.min(heroBottom + (mobile ? 40 : 80), b.y - r0 - 24)
+        } else {
+          my = b.y - Math.min(mobile ? 40 : 70, (b.y - a.y) / 2)
+        }
+        const dir = Math.sign(dx)
+        const r = Math.max(0, Math.min(r0, Math.abs(dx) / 2, my - a.y, b.y - my))
+        d += ` V ${my - r} Q ${a.x} ${my} ${a.x + dir * r} ${my} H ${b.x - dir * r} Q ${b.x} ${my} ${b.x} ${my + r} V ${b.y}`
+      }
+      const next = { w: W.width, h: W.height, d, sw, ys: pts.map(p => p.y), xs: pts.map(p => p.x) }
+      const prev = geoRef.current
+      if (!prev || prev.d !== next.d || prev.w !== next.w || prev.h !== next.h) { geoRef.current = next; setGeo(next) }
+      return W
     }
-    const raf = requestAnimationFrame(measure)
-    const ro = new ResizeObserver(measure)
+
+    // Fill along the path: the tip follows 60% of the viewport. Horizontal runs are spread over a
+    // short scroll window so the fill visibly travels through the curves (in and out, both ways).
+    const samples = { d: null, list: [], total: 0, rings: [] }
+    const sample = () => {
+      const g = geoRef.current, path = drawRef.current
+      if (!g || !path || samples.d === g.d) return
+      const total = path.getTotalLength(), step = 6, list = []
+      let prev = null, eff = -Infinity
+      for (let l = 0; l <= total + step; l += step) {
+        const len = Math.min(l, total), p = path.getPointAtLength(len)
+        const flat = prev && Math.abs(p.y - prev.y) < 0.5
+        // flat runs consume a little scroll; vertical runs follow the real y again (no drift)
+        eff = !prev ? p.y : flat ? eff + Math.abs(p.x - prev.x) * 0.35 : Math.max(eff, p.y)
+        list.push({ len, x: p.x, y: p.y, eff }); prev = p
+      }
+      samples.d = g.d; samples.list = list; samples.total = total
+      samples.rings = g.ys.map((y, i) => { if (i === 0) return 0; const hit = list.find(s => Math.abs(s.y - y) < 4 && Math.abs(s.x - g.xs[i]) < 4); return hit ? hit.len : total })
+    }
+    const paint = () => {
+      raf = 0
+      const W = measure()
+      const g = geoRef.current
+      if (!W || !g) return
+      sample()
+      const list = samples.list
+      if (!list.length) return
+      const target = window.innerHeight * 0.6 - W.top
+      let i = 0
+      while (i < list.length - 1 && list[i + 1].eff <= target) i++
+      const L = target <= list[0].eff ? 0 : list[i].len
+      if (drawRef.current) drawRef.current.style.strokeDasharray = `${L} ${samples.total + 10}`
+      if (headRef.current) {
+        const pt = list[i]
+        headRef.current.setAttribute('cx', pt.x); headRef.current.setAttribute('cy', pt.y)
+        headRef.current.style.opacity = L > 4 && L < samples.total - 4 ? '1' : '0'
+      }
+      ;(pointsRef.current || []).forEach((el, k) => el && el.classList.toggle('lit', k === 0 || L >= samples.rings[k] - 3))
+    }
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(paint) }
+
+    schedule()
+    const ro = new ResizeObserver(schedule)
     if (wrapRef.current) ro.observe(wrapRef.current)
-    window.addEventListener('resize', measure)
-    document.fonts?.ready.then(measure)
-    const t = setTimeout(measure, 700) // after entrance animations settle
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('resize', measure); clearTimeout(t) }
-  }, [wrapRef, fromRef, toRef, bendRef])
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    document.fonts?.ready.then(schedule)
+    const t1 = setTimeout(schedule, 400), t2 = setTimeout(schedule, 1200)
+    return () => {
+      cancelAnimationFrame(raf); ro.disconnect()
+      window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule)
+      clearTimeout(t1); clearTimeout(t2)
+    }
+  }, [wrapRef, pointsRef, bendRef])
+
+  useEffect(() => { // after the path re-renders, re-apply the clip
+    if (!geo) return
+    window.dispatchEvent(new Event('scroll'))
+  }, [geo])
 
   if (!geo) return null
   return (
     <svg className="journey-svg" width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} aria-hidden>
-      <path d={geo.d} pathLength="1" strokeWidth={geo.sw} />
+      <path className="jl-track" d={geo.d} strokeWidth={geo.sw} />
+      <path ref={drawRef} className="jl-draw" d={geo.d} strokeWidth={geo.sw} style={{ strokeDasharray: '0 100000' }} />
+      <circle ref={headRef} className="jl-head" r={geo.sw * 1.1} cx="0" cy="0" />
     </svg>
   )
 }
