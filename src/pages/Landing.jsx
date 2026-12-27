@@ -189,7 +189,7 @@ export default function Landing() {
       </section>
 
       <div className="journey-wrap np-wrap" ref={dropP.wrap}>
-      <JourneyLine wrapRef={dropP.wrap} pointsRef={dropP.pts} />
+      <JourneyLine wrapRef={dropP.wrap} pointsRef={dropP.pts} startTurn />
       {/* ---------- الأرقام ---------- */}
       <section className="section numbers-sec">
         <div className="wrap">

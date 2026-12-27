@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 // The page-long "journey line". It starts at the hero node and passes through every
 // section's ring (points), drawing itself as the visitor scrolls. Points are measured
 // live, so it stays connected at every width, in RTL/LTR, and while sections animate in.
-export default function JourneyLine({ wrapRef, pointsRef, bendRef, enterLast }) {
+export default function JourneyLine({ wrapRef, pointsRef, bendRef, enterLast, startTurn }) {
   const [geo, setGeo] = useState(null)
   const drawRef = useRef(null)
   const geoRef = useRef(null)
@@ -21,6 +21,13 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef, enterLast }) 
       const sw = mobile ? 6 : W.width < 900 ? 8 : 10
       const r0 = mobile ? 32 : 60
       let d = `M ${pts[0].x} ${pts[0].y}`
+      if (startTurn) {
+        // the line leaves a horizontal rule: keep going the rule's way, then round the corner downwards
+        const dir = getComputedStyle(w).direction === 'rtl' ? -1 : 1
+        const cx = pts[0].x + dir * r0
+        d += ` Q ${cx} ${pts[0].y} ${cx} ${pts[0].y + r0}`
+        pts[0] = { x: cx, y: pts[0].y + r0 }
+      }
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1]
         const dx = b.x - a.x
@@ -96,7 +103,7 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef, enterLast }) 
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule)
       clearTimeout(t1); clearTimeout(t2)
     }
-  }, [wrapRef, pointsRef, bendRef, enterLast])
+  }, [wrapRef, pointsRef, bendRef, enterLast, startTurn])
 
   useEffect(() => { // after the path re-renders, re-apply the clip
     if (!geo) return
