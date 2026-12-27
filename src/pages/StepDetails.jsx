@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
 import { useApp, validateInfo, readJSON, SUBMITTED, YEARS } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
+import { putFile, delFile, openFile, fmtSize } from '../files.js'
 
 const FAC_ICONS = { eng: Cog, it: Monitor, sci: FlaskConical, biz: ChartColumn, arts: BookOpen, edu: School, other: Ellipsis }
 const MAJORS = {
@@ -154,6 +155,27 @@ export default function StepDetails() {
         </Field>
       </Section>
 
+      <Section icon={<FileUser size={18} />} title={L('السيرة الذاتية وحساباتك', 'CV and profiles')}>
+        <Field id="cv" label={L('السيرة الذاتية (CV)', 'CV / résumé')} err={errors.cv} full
+          hint={L('PDF أو Word، حتى 5 MB. صفحة واحدة تكفي — لا بأس إن كانت خبرتك قليلة.', 'PDF or Word, up to 5 MB. One page is fine — little experience is OK.')}>
+          <FileDrop id="cv" slot="cv" files={i.cv ? [i.cv] : []} onChange={f => setInfo({ cv: f[0] || null })} accept=".pdf,.doc,.docx" />
+        </Field>
+        <Field id="linkedin" label={<><BriefcaseBusiness size={14} /> LinkedIn <span className="opt">{L('اختياري', 'optional')}</span></>} err={errors.linkedin}
+          hint={L('ليس لديك حساب؟ أنشئه — سنساعدك في تحسينه خلال نمو', 'No profile yet? Nomu Forward helps you build one')}>
+          <div className="input-ic"><BriefcaseBusiness size={18} />{text('linkedin', { placeholder: 'linkedin.com/in/your-name', dir: 'ltr', inputMode: 'url', autoComplete: 'url' })}</div>
+        </Field>
+        <Field id="github" label={<><CodeXml size={14} /> GitHub <span className="opt">{L('اختياري', 'optional')}</span></>} err={errors.github}>
+          <div className="input-ic"><CodeXml size={18} />{text('github', { placeholder: 'github.com/your-name', dir: 'ltr', inputMode: 'url' })}</div>
+        </Field>
+        <Field id="portfolio" label={<>{L('معرض أعمال أو موقع شخصي', 'Portfolio or website')} <span className="opt">{L('اختياري', 'optional')}</span></>} err={errors.portfolio} full
+          hint={L('Behance، Kaggle، مدونة، أو أي رابط لعمل قمت به', 'Behance, Kaggle, a blog — any link to your work')}>
+          <div className="input-ic"><Globe size={18} />{text('portfolio', { placeholder: 'behance.net/your-name', dir: 'ltr', inputMode: 'url' })}</div>
+        </Field>
+        <Field id="certs" label={<><Award size={14} /> {L('شهادات ودورات', 'Certificates and courses')} <span className="opt">{L('اختياري · حتى 3', 'optional · up to 3')}</span></>} full>
+          <FileDrop id="certs" slot="cert" multiple max={3} files={i.certs || []} onChange={f => setInfo({ certs: f })} accept=".pdf,.png,.jpg,.jpeg" />
+        </Field>
+      </Section>
+
       <Section icon={<Ticket size={18} />} title={L('أخيراً', 'Finally')}>
         <Field id="referral" label={<>{L('رمز السفير', 'Ambassador code')} <span className="opt">{L('اختياري', 'optional')}</span></>}
           hint={L('إذا عرّفك أحد سفراء HTUx بالبرنامج', 'If an HTUx ambassador told you about Nomu')} full>
@@ -195,6 +217,64 @@ export function Field({ id, label, err, hint, full, children }) {
       <label htmlFor={id}>{label}{auto && <span className="auto-tag"><ScanLine size={11} /> {L('من الهوية', 'from ID')}</span>}</label>
       {children}
       {err ? <span className="err"><AlertCircle size={13} /> {err}</span> : hint ? <span className="hint">{hint}</span> : null}
+    </div>
+  )
+}
+
+const MAX = 5 * 1024 * 1024
+// Upload box: stores the file in IndexedDB, keeps only its name/size/key in the form state
+function FileDrop({ id, slot, files, onChange, accept, multiple, max = 1 }) {
+  const { L } = useApp()
+  const ref = useRef()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [over, setOver] = useState(false)
+  const full = files.length >= max
+
+  const add = async list => {
+    setErr('')
+    const picked = [...list].slice(0, max - (multiple ? files.length : 0))
+    const ok = picked.filter(f => f.size <= MAX && new RegExp(`\\.(${accept.replace(/[.\s]/g, '').split(',').join('|')})$`, 'i').test(f.name))
+    if (ok.length < picked.length) setErr(L('بعض الملفات مرفوضة: الصيغة غير مدعومة أو الحجم أكبر من 5 MB', 'Some files were skipped: unsupported type or larger than 5 MB'))
+    if (!ok.length) return
+    setBusy(true)
+    try {
+      const saved = []
+      for (const f of ok) {
+        const key = `draft/${slot}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+        await putFile(key, f)
+        saved.push({ key, name: f.name, size: f.size, type: f.type })
+      }
+      if (!multiple) for (const f of files) delFile(f.key).catch(() => {})
+      onChange(multiple ? [...files, ...saved] : saved)
+    } catch (e) {
+      console.error(e); setErr(L('تعذّر حفظ الملف على هذا الجهاز', 'Couldn’t save the file on this device'))
+    }
+    setBusy(false)
+  }
+  const remove = f => { delFile(f.key).catch(() => {}); onChange(files.filter(x => x.key !== f.key)) }
+
+  return (
+    <div className="fdrop-wrap">
+      <input ref={ref} id={id} type="file" hidden accept={accept} multiple={multiple} onChange={e => { add(e.target.files); e.target.value = '' }} />
+      {files.map(f => (
+        <div className="fitem" key={f.key}>
+          <span className="fitem-ic"><FileText size={18} /></span>
+          <span className="fitem-name"><b><bdi>{f.name}</bdi></b><small>{fmtSize(f.size)}</small></span>
+          <button type="button" className="icon-btn sm" title={L('عرض', 'View')} onClick={() => openFile(f.key)}><Eye size={16} /></button>
+          <button type="button" className="icon-btn sm" title={L('حذف', 'Remove')} onClick={() => remove(f)}><X size={16} /></button>
+        </div>
+      ))}
+      {(!full || !multiple) && !(files.length && !multiple) && (
+        <button type="button" className={`fdrop ${over ? 'over' : ''}`} disabled={busy} onClick={() => ref.current?.click()}
+          onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
+          onDrop={e => { e.preventDefault(); setOver(false); add(e.dataTransfer.files) }}>
+          <span className="fdrop-ic">{busy ? <Loader2 size={20} className="spin" /> : <Upload size={20} />}</span>
+          <span><b>{L('اضغط للرفع', 'Tap to upload')}</b> <small>{L('أو اسحب الملف هنا', 'or drag the file here')} · {accept.replace(/\./g, '').toUpperCase().split(',').join(' / ')}</small></span>
+        </button>
+      )}
+      {files.length > 0 && !multiple && <button type="button" className="text-btn" onClick={() => ref.current?.click()}><Upload size={14} /> {L('استبدال الملف', 'Replace file')}</button>}
+      {err && <span className="err"><AlertCircle size={13} /> {err}</span>}
     </div>
   )
 }

@@ -82,9 +82,15 @@ export function validateInfo(i, L) {
   if (!/^7[789]\d{7}$/.test(i.phone || '')) e.phone = L('رقم أردني يبدأ بـ 77 أو 78 أو 79', 'A Jordanian mobile starting 77, 78 or 79')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email || '')) e.email = L('بريد إلكتروني غير صحيح', 'Invalid email')
   for (const k of ['uni', 'faculty', 'major', 'year']) if (!i[k]) e[k] = req
+  if (!i.cv) e.cv = L('ارفع سيرتك الذاتية (صفحة واحدة تكفي)', 'Upload your CV (one page is fine)')
+  if (i.linkedin && !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s/?]+\/?(\?\S*)?$/i.test(i.linkedin.trim())) e.linkedin = L('رابط لينكدإن بالشكل linkedin.com/in/اسمك', 'Use the form linkedin.com/in/your-name')
+  for (const k of ['github', 'portfolio']) if (i[k] && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(i[k].trim())) e[k] = L('رابط غير صحيح', 'Invalid link')
   if (!i.jordanian) e.jordanian = L('البرنامج مخصص للأردنيين', 'The programme is for Jordanian nationals')
   return e
 }
+
+// add https:// so saved links open
+export const toUrl = v => !v ? '' : /^https?:\/\//i.test(v.trim()) ? v.trim() : 'https://' + v.trim()
 
 export const YEARS = [
   ['1', 'أولى', '1st'], ['2', 'ثانية', '2nd'], ['3', 'ثالثة', '3rd'],

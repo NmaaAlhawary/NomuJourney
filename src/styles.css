@@ -1444,3 +1444,36 @@ p { margin: 0; }
 .quiet, .amb-row { border: 0; box-shadow: 0 1px 2px rgba(40,10,20,.04), 0 8px 24px -18px rgba(40,10,20,.3); }
 .login-card { border: 0; box-shadow: 0 30px 80px -30px rgba(60,10,25,.35); }
 .lt-end { inset-inline-end: 0; top: calc(50% - 1px); }
+
+/* ---------- CV & profiles (application + admin) ---------- */
+.fdrop-wrap { display: grid; gap: 8px; }
+.fdrop { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: 1.5px dashed color-mix(in srgb, var(--primary) 35%, var(--line, #ddd)); border-radius: 16px; background: color-mix(in srgb, var(--primary) 4%, transparent); color: inherit; font: inherit; text-align: start; cursor: pointer; transition: border-color .2s, background .2s; }
+.fdrop:hover, .fdrop.over { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.fdrop:disabled { opacity: .7; cursor: progress; }
+.fdrop b { color: var(--primary); }
+.fdrop small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.fdrop-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--primary); color: #fff; }
+.fitem { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line, #e6e6e6); border-radius: 14px; background: var(--card, #fff); }
+.fitem-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
+.fitem-name { flex: 1; min-width: 0; display: grid; }
+.fitem-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fitem-name small { color: var(--muted); font-size: 12px; }
+.icon-btn.sm { width: 32px; height: 32px; }
+.field label svg { vertical-align: -2px; margin-inline-end: 4px; }
+.file-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; cursor: pointer; text-decoration: none; max-width: 100%; }
+.file-link span, a.file-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-link:hover { text-decoration: underline; }
+.file-list { display: grid; gap: 4px; justify-items: start; }
+
+.d-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.d-doc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, #e8e8e8); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; transition: border-color .2s, box-shadow .2s; min-width: 0; }
+.d-doc:hover { border-color: var(--primary); box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--primary) 60%, transparent); }
+.d-doc.off { cursor: default; opacity: .75; }
+.d-doc.off:hover { border-color: var(--line, #e8e8e8); box-shadow: none; }
+.d-doc-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--accent, var(--primary))); color: #fff; }
+.d-doc-txt { flex: 1; min-width: 0; display: grid; }
+.d-doc-txt b { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-doc-txt small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-doc-go { flex: none; color: var(--muted); }
+.doc-dots { display: inline-flex; gap: 4px; margin-inline-start: 6px; vertical-align: middle; }
+.doc-dots i { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); font-style: normal; font-size: 10.5px; }
