@@ -40,7 +40,7 @@ export function Kpi({ icon, value, label, tone }) {
   return (
     <div className={`kpi ${tone || ''}`}>
       <span className="kpi-ic">{icon}</span>
-      <div><b>{value}</b><span>{label}</span></div>
+      <div><b><bdi dir="ltr">{value}</bdi></b><span>{label}</span></div>
     </div>
   )
 }
