@@ -956,3 +956,24 @@ p { margin: 0; }
   .journey-line { inset-inline-start: 17px; top: 44px; border-width: 6px; height: calc(100% - 44px + 110px + 80px + 380px); }
   .hero2-art { max-width: 300px; }
 }
+
+/* continuous journey line (SVG) */
+.journey-wrap { position: relative; }
+.journey-line { display: none; }
+.hero2 { z-index: auto; }
+.hero2-bg { z-index: 0; }
+.hero2-grid, .story-grid { position: relative; z-index: 2; }
+.journey-svg { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; overflow: visible; }
+.journey-svg path { fill: none; stroke: var(--primary); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 1.8s .35s cubic-bezier(.65,0,.35,1) forwards; }
+[data-brand="agf"] .journey-svg path { stroke: var(--accent); }
+@keyframes draw-line { to { stroke-dashoffset: 0; } }
+.journey-node, .ring-dot { position: relative; z-index: 3; }
+.ring-label.has-dot::before { display: none; }
+.ring-dot { width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle, var(--surface) 0 38%, transparent 40%), conic-gradient(from 200deg, var(--primary), var(--accent), var(--primary)); box-shadow: 0 0 0 6px var(--bg); }
+@media (min-width: 900px) { .ring-dot { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .journey-svg path { animation: none; stroke-dashoffset: 0; } }
+@media (max-width: 559px) {
+  .story-grid { padding-inline-start: 72px; }
+  .ring-label.has-dot { position: relative; }
+  .ring-label.has-dot .ring-dot { position: absolute; inset-inline-start: -52px; top: 50%; transform: translateY(-50%); }
+}
