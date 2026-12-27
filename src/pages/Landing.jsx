@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck } from 'lucide-react'
 import Header, { Pixels } from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
 import Icon from '../icons.jsx'
+import JourneyLine from '../components/JourneyLine.jsx'
 import { useApp, AREAS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
 
@@ -31,6 +32,7 @@ export default function Landing() {
   const started = !!S.info.nid
   const [filter, setFilter] = useState('all')
   const [showBar, setShowBar] = useState(false)
+  const wrapRef = useRef(null), nodeRef = useRef(null), ringRef = useRef(null), heroRef = useRef(null)
 
   useEffect(() => {
     const onScroll = () => setShowBar(window.scrollY > 640)
@@ -66,13 +68,14 @@ export default function Landing() {
     <>
       <Header cta />
 
+      <div className="journey-wrap" ref={wrapRef}>
+      <JourneyLine wrapRef={wrapRef} fromRef={nodeRef} toRef={ringRef} bendRef={heroRef} />
       {/* ---------- Hero ---------- */}
-      <section className="hero2">
+      <section className="hero2" ref={heroRef}>
         <div className="hero2-bg" aria-hidden><span className="glow g1" /><span className="glow g2" /><span className="dots" /></div>
         <div className="wrap hero2-grid">
           <motion.div className="hero2-text" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <span className="journey-node" aria-hidden><ScanLine size={22} /></span>
-            <span className="journey-line" aria-hidden />
+            <span className="journey-node" ref={nodeRef} aria-hidden><ScanLine size={22} /></span>
             <img src={`${base}nomu-title.png`} alt={L('نمو الغرير', 'Nomu AlGhurair')} className="hero2-nomu" />
             <h1 className="hero2-title">{L('مهاراتك اليوم،', 'Your skills today,')}<br /><span>{L('فرصتك غداً', 'your chance tomorrow')}</span></h1>
             <p className="hero2-sub">{L('٤ آلاف فرصة مجانية على منصة HTUX.ORG — مسارات تقنية مسرّعة لا تتجاوز ستة أشهر.', '4,000 free places on HTUX.ORG — accelerated tech pathways of no more than six months.')}</p>
@@ -101,8 +104,8 @@ export default function Landing() {
       <section className="story">
         <div className="wrap story-grid">
           <motion.h2 className="story-title" {...reveal}>{L('جيلٌ يمتلك مهارات المستقبل', 'A generation with future-ready skills')}</motion.h2>
-          <motion.div {...delay(1)}>
-            <span className="ring-label">{L('عن المبادرة', 'About the initiative')}</span>
+          <div className="story-body">
+            <span className="ring-label has-dot"><span className="ring-dot" ref={ringRef} />{L('عن المبادرة', 'About the initiative')}</span>
             <p className="story-lead">{L('إذا كنت طالبًا في السنة الأخيرة من دراستك الجامعية أو خريجًا وتبحث عن فرصة لتطوير مهاراتك المهنية في مجالات الهندسة وتكنولوجيا المعلومات والأعمال، هذه المبادرة صُممت خصيصًا لك.',
               'If you are a final-year university student or a graduate looking to grow your professional skills in engineering, IT or business, this initiative was designed for you.')}</p>
             <p className="story-text">
@@ -115,9 +118,11 @@ export default function Landing() {
               <li><Check size={16} /> {L('شهادة إتمام', 'Certificate')}</li>
             </ul>
             <Link to="/apply/1" className="btn btn-primary btn-lg">{applyLabel} <Arrow size={20} /></Link>
-          </motion.div>
+          </div>
         </div>
       </section>
+
+      </div>
 
       {/* ---------- مراحل المبادرة ---------- */}
       <section className="section">
