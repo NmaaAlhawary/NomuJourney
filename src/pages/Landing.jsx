@@ -158,10 +158,9 @@ export default function Landing() {
             </div>
           </motion.div>
           <ol className="steps6">
-            {joinSteps.map(([Ic, t], i) => (
+            {joinSteps.map(([, t], i) => (
               <motion.li key={i} className={`s6 ${i === joinSteps.length - 1 ? 'last' : ''}`} {...delay(i)}>
                 <span className="s6-num">{String(i + 1).padStart(2, '0')}</span>
-                <span className="s6-ic"><Ic size={26} strokeWidth={1.7} /></span>
                 <p className="s6-t">{t}</p>
                 {i < joinSteps.length - 1 && <span className="s6-arrow" aria-hidden><Arrow size={16} /></span>}
               </motion.li>

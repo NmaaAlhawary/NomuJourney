@@ -1349,3 +1349,5 @@ p { margin: 0; }
 /* partners: line ends in the middle at the ring; title centred, no far rule */
 .line-title.joined.short .lt-line:last-child { flex: 1 1 0; visibility: hidden; }
 .line-title.joined.short .lt-line:first-child { flex: 1 1 0; }
+.s6 { grid-template-areas: 'num' 't'; grid-template-columns: 1fr; row-gap: 8px; }
+@media (min-width: 900px) { .s6 { grid-template-areas: 'num' 't'; min-height: 200px; row-gap: 18px; } }
