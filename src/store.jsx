@@ -4,7 +4,7 @@ import { PATHWAYS, QUIZ, FACULTIES } from './data.js'
 const KEY = 'nomu-journey-v2'
 export const SUBMITTED = 'nomu-journey-submitted-v2'
 
-export const blankApp = () => ({ info: {}, answers: [], qIndex: 0, quizDone: false, chosen: null, consents: {}, last: null })
+export const blankApp = () => ({ p1: 0, info: {}, answers: [], qIndex: 0, quizDone: false, chosen: null, consents: {}, last: null })
 
 export function readJSON(k) {
   try { return JSON.parse(localStorage.getItem(k)) } catch { return null }

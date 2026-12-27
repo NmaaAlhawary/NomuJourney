@@ -1655,3 +1655,55 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
   .fn { grid-template-columns: 90px 1fr 34px; } .fn small { display: none; }
   .iv-row { grid-template-columns: 50px 1fr auto; } .iv-row > .d-iv-ic, .iv-row > :nth-child(4) { display: none; }
 }
+
+/* phones: slimmer journey gutter, mirrored on the other side so content sits in the middle */
+@media (max-width: 559px) {
+  :root { --jg: 30px; }
+  .on-journey > .wrap, section.wrap.on-journey, #pathways > .wrap, .section:has(> .j-anchor2) > .wrap, .ef-wrap .section > .wrap { padding-inline-end: calc(16px + var(--jg)); }
+  .j-ring, .ring-dot2 { width: 30px; height: 30px; inset-inline-start: calc(var(--jg) / -2 - 15px); }
+  .ring-dot2 { margin-top: -15px; }
+}
+
+/* ---------- Application flow: mobile-app look ---------- */
+.app-bar { display: none; }
+.p1-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.p1-head h1 { font-size: clamp(24px, 6.6vw, 34px); font-weight: 900; line-height: 1.2; margin: 2px 0; }
+.p1-head p { color: var(--muted); font-size: 14px; }
+.p1-ic { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--accent, var(--primary))); box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--primary) 80%, transparent); }
+.p1-dots { display: flex; gap: 6px; margin-bottom: 18px; }
+.p1-dots button { flex: 1; height: 5px; border-radius: 99px; background: var(--line); padding: 0; transition: background .25s; }
+.p1-dots button.done { background: color-mix(in srgb, var(--primary) 45%, var(--line)); cursor: pointer; }
+.p1-dots button.cur { background: var(--primary); }
+.manual-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 14px; border-radius: 16px; font-weight: 800; color: var(--primary); background: var(--surface); border: 1.5px dashed color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.back-sq { flex: none; width: 56px; padding: 0 !important; justify-content: center; }
+
+@media (max-width: 899px) {
+  .apply-page { background: linear-gradient(180deg, var(--tint-2), var(--bg) 320px); }
+  .apply-head { padding: 0 12px 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); border-bottom: 0; box-shadow: 0 6px 20px -14px rgba(60,10,20,.35); }
+  .apply-head-row { display: none; }
+  .app-bar { display: flex; align-items: center; gap: 8px; height: 58px; }
+  .ab-btn { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--tint-2); color: var(--ink, #222); }
+  .ab-btn:active { transform: scale(.94); }
+  .ab-title { flex: 1; display: grid; text-align: center; line-height: 1.25; min-width: 0; }
+  .ab-title small { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .ab-title b { font-size: 16px; font-weight: 900; }
+  .app-bar .lang-btn, .app-bar > button:not(.ab-btn) { height: 42px; border-radius: 14px; }
+  .stepper .stp-label { display: none; }
+  .stepper { gap: 5px; }
+  .stp-bar { height: 5px; }
+  .quiz-top > .icon-btn { visibility: hidden; }
+
+  .apply-main { padding-top: 18px; padding-bottom: 110px; }
+  .form-sec { border: 0; border-radius: 24px; padding: 20px 16px; box-shadow: 0 14px 34px -22px rgba(60,10,20,.35); }
+  .field label { font-size: 13.5px; }
+  .field input, .field select, .phone-input { min-height: 52px; border-radius: 14px; font-size: 16px; }
+  .action-bar { position: fixed; inset-inline: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 -10px 30px -18px rgba(60,10,20,.35); border-radius: 22px 22px 0 0; }
+  .action-bar .btn-lg { height: 56px; border-radius: 16px; }
+  .autosave { margin-bottom: 20px; }
+  .idscan { border-radius: 24px; }
+}
+/* ID tiles: same height, buttons on one line */
+.id-meta { flex: 1; }
+.id-meta .id-btn { margin-top: auto; }
+.id-meta small:not(.ok):not(.warn) { min-height: 2.9em; }
+.apply-main .idscan-head { display: none; }

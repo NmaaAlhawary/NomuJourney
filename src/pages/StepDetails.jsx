@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
 import { useApp, validateInfo, readJSON, SUBMITTED, YEARS } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
@@ -17,30 +18,52 @@ const MAJORS = {
   edu: [['معلم صف', 'Class Teacher'], ['تربية خاصة', 'Special Education'], ['تكنولوجيا التعليم', 'Educational Technology'], ['الإرشاد النفسي', 'Counselling']],
 }
 
+// Step 1 is a set of short app-style screens; each validates only its own fields
+export const PAGES1 = [
+  { id: 'scan', fields: [] },
+  { id: 'about', fields: ['nameAr', 'nameEn', 'nid', 'dob', 'gender'] },
+  { id: 'contact', fields: ['phone', 'email', 'gov'] },
+  { id: 'study', fields: ['uni', 'faculty', 'major', 'year'] },
+  { id: 'docs', fields: ['cv', 'linkedin', 'github', 'portfolio'] },
+  { id: 'final', fields: ['jordanian'] },
+]
+
 export default function StepDetails() {
-  const { S, setInfo, L, isAr } = useApp()
+  const { S, set, setInfo, L, isAr } = useApp()
   const nav = useNavigate()
   const i = S.info
-  const [tried, setTried] = useState(false)
+  const pg = Math.min(S.p1 || 0, PAGES1.length - 1)
+  const page = PAGES1[pg]
+  const [tried, setTried] = useState({})
   const [dup, setDup] = useState(false)
-  const errors = tried ? validateInfo(i, L) : {}
-  if (dup) errors.nid = L('هذا الرقم الوطني قدّم طلباً مسبقاً', 'This national ID has already applied')
+  const [dir, setDir] = useState(1)
+  const all = validateInfo(i, L)
+  const errors = tried[page.id] ? Object.fromEntries(Object.entries(all).filter(([k]) => page.fields.includes(k))) : {}
+  if (dup && page.id === 'about') errors.nid = L('هذا الرقم الوطني قدّم طلباً مسبقاً', 'This national ID has already applied')
   const Arrow = isAr ? ArrowLeft : ArrowRight
+  const Back = isAr ? ChevronRight : ChevronLeft
 
+  const go = to => { setDir(to > pg ? 1 : -1); set({ p1: to }); window.scrollTo({ top: 0 }) }
+  const bad = () => setTimeout(() => document.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30)
   const next = () => {
-    setTried(true)
-    const e = validateInfo(i, L)
-    if (Object.keys(e).length) {
-      setTimeout(() => document.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30)
-      return
-    }
-    if ((readJSON(SUBMITTED) || []).some(x => x.nid === i.nid)) {
-      setDup(true)
-      setTimeout(() => document.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30)
-      return
-    }
+    setTried(t => ({ ...t, [page.id]: true }))
+    if (page.fields.some(k => all[k])) return bad()
+    if (page.id === 'about' && (readJSON(SUBMITTED) || []).some(x => x.nid === i.nid)) { setDup(true); return bad() }
+    if (pg < PAGES1.length - 1) return go(pg + 1)
+    // last screen: jump back to the first screen that still has a problem
+    const firstBad = PAGES1.findIndex(p => p.fields.some(k => all[k]))
+    if (firstBad >= 0) { setTried(t => ({ ...t, [PAGES1[firstBad].id]: true })); return go(firstBad) }
     nav('/apply/2')
   }
+  const titles = {
+    scan: [<ScanLine key="i" size={22} />, L('امسح هويتك', 'Scan your ID'), L('أسرع طريقة — نعبّئ البيانات عنك', 'The fastest way — we fill it in for you')],
+    about: [<UserRound key="i" size={22} />, L('عنك', 'About you'), L('كما في هويتك الشخصية', 'As on your ID card')],
+    contact: [<Phone key="i" size={22} />, L('التواصل', 'Contact'), L('لنرسل لك التذكيرات والنتيجة', 'So we can send reminders and your result')],
+    study: [<GraduationCap key="i" size={22} />, L('الدراسة', 'Study'), L('جامعتك وتخصصك', 'Your university and major')],
+    docs: [<FileUser key="i" size={22} />, L('السيرة الذاتية وحساباتك', 'CV and profiles'), L('السيرة الذاتية مطلوبة، والباقي اختياري', 'The CV is required, the rest is optional')],
+    final: [<Ticket key="i" size={22} />, L('خطوة أخيرة', 'One last thing'), L('رمز السفير والتأكيد', 'Ambassador code and confirmation')],
+  }
+  const [tIc, tTitle, tSub] = titles[page.id]
 
   const text = (id, props = {}) => (
     <input id={id} value={i[id] || ''} onChange={e => { if (id === 'nid') setDup(false); setInfo({ [id]: props.clean ? props.clean(e.target.value) : e.target.value }) }}
@@ -50,21 +73,26 @@ export default function StepDetails() {
 
   return (
     <>
-      <div className="step-intro">
-        <span className="eyebrow">{L('الخطوة 1 من 3', 'Step 1 of 3')}</span>
-        <h1>{L('لنتعرّف عليك', 'Let’s get to know you')}</h1>
-        <p>{L('نحتاج هذه البيانات للتحقق من الأهلية وللتواصل معك. 5 دقائق تقريباً.', 'We need these to check eligibility and reach you. About 5 minutes.')}</p>
+      <div className="p1-head">
+        <span className="p1-ic">{tIc}</span>
+        <div>
+          <span className="eyebrow">{L(`${pg + 1} من ${PAGES1.length}`, `${pg + 1} of ${PAGES1.length}`)}</span>
+          <h1>{tTitle}</h1>
+          <p>{tSub}</p>
+        </div>
       </div>
+      <div className="p1-dots">{PAGES1.map((p, k) => <button key={p.id} type="button" aria-label={titles[p.id][1]} className={k < pg ? 'done' : k === pg ? 'cur' : ''} onClick={() => k < pg && go(k)} />)}</div>
 
-      <IdScan />
-
-      <div className="or-divider"><span>{L('أو عبّئ يدوياً', 'or fill in manually')}</span></div>
-
-      {errCount > 0 && (
-        <div className="alert" role="alert"><AlertCircle size={18} /> {L(`يرجى تصحيح ${errCount} من الحقول`, `Please fix ${errCount} field${errCount > 1 ? 's' : ''}`)}</div>
-      )}
-
-      <Section icon={<UserRound size={18} />} title={L('عنك', 'About you')}>
+      <AnimatePresence mode="wait" custom={dir}>
+        <motion.div key={page.id} initial={{ opacity: 0, x: (isAr ? -1 : 1) * dir * 36 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: (isAr ? 1 : -1) * dir * 36 }} transition={{ duration: 0.22 }}>
+          {Object.keys(errors).length > 0 && (
+            <div className="alert" role="alert"><AlertCircle size={18} /> {L(`يرجى تصحيح ${Object.keys(errors).length} من الحقول`, `Please fix ${Object.keys(errors).length} field${Object.keys(errors).length > 1 ? 's' : ''}`)}</div>
+          )}
+          {page.id === 'scan' && <>
+            <IdScan />
+            <button type="button" className="manual-btn" onClick={() => go(1)}>{L('أفضّل التعبئة يدوياً', 'I’d rather type it in')} <Arrow size={16} /></button>
+          </>}
+          {page.id === 'about' && <div className="form-sec"><div className="form-grid">
         <Field id="nameAr" label={L('الاسم الكامل بالعربية', 'Full name in Arabic')} err={errors.nameAr} full>
           {text('nameAr', { placeholder: 'أحمد محمد علي العمري', autoComplete: 'name', dir: 'rtl' })}
         </Field>
@@ -82,9 +110,8 @@ export default function StepDetails() {
           hint={L('لمتابعة هدف 50% نساء فقط — لا يراه الذكاء الاصطناعي', 'Only to track the 50% women target — never seen by the AI')}>
           <Chips value={i.gender} onChange={v => setInfo({ gender: v })} options={[['f', L('أنثى', 'Female')], ['m', L('ذكر', 'Male')]]} />
         </Field>
-      </Section>
-
-      <Section icon={<Phone size={18} />} title={L('التواصل', 'Contact')}>
+          </div></div>}
+          {page.id === 'contact' && <div className="form-sec"><div className="form-grid">
         <Field id="phone" label={L('رقم الواتساب', 'WhatsApp number')} err={errors.phone} hint={L('للتذكيرات والنتيجة', 'For reminders and your result')}>
           <div className="phone-input" dir="ltr">
             <span>🇯🇴 +962</span>
@@ -100,9 +127,8 @@ export default function StepDetails() {
             {GOVERNORATES.map(([v, a, en]) => <option key={v} value={v}>{L(a, en)}</option>)}
           </select>
         </Field>
-      </Section>
-
-      <Section icon={<GraduationCap size={18} />} title={L('الدراسة', 'Study')}>
+          </div></div>}
+          {page.id === 'study' && <div className="form-sec"><div className="form-grid">
         <Field id="uni" label={L('الجامعة', 'University')} err={errors.uni} full>
           <div className="uni-grid">
             {UNIVERSITIES.map(u => (
@@ -153,9 +179,8 @@ export default function StepDetails() {
             ))}
           </div>
         </Field>
-      </Section>
-
-      <Section icon={<FileUser size={18} />} title={L('السيرة الذاتية وحساباتك', 'CV and profiles')}>
+          </div></div>}
+          {page.id === 'docs' && <div className="form-sec"><div className="form-grid">
         <Field id="cv" label={L('السيرة الذاتية (CV)', 'CV / résumé')} err={errors.cv} full
           hint={L('PDF أو Word، حتى 5 MB. صفحة واحدة تكفي — لا بأس إن كانت خبرتك قليلة.', 'PDF or Word, up to 5 MB. One page is fine — little experience is OK.')}>
           <FileDrop id="cv" slot="cv" files={i.cv ? [i.cv] : []} onChange={f => setInfo({ cv: f[0] || null })} accept=".pdf,.doc,.docx" />
@@ -174,9 +199,8 @@ export default function StepDetails() {
         <Field id="certs" label={<><Award size={14} /> {L('شهادات ودورات', 'Certificates and courses')} <span className="opt">{L('اختياري · حتى 3', 'optional · up to 3')}</span></>} full>
           <FileDrop id="certs" slot="cert" multiple max={3} files={i.certs || []} onChange={f => setInfo({ certs: f })} accept=".pdf,.png,.jpg,.jpeg" />
         </Field>
-      </Section>
-
-      <Section icon={<Ticket size={18} />} title={L('أخيراً', 'Finally')}>
+          </div></div>}
+          {page.id === 'final' && <div className="form-sec"><div className="form-grid">
         <Field id="referral" label={<>{L('رمز السفير', 'Ambassador code')} <span className="opt">{L('اختياري', 'optional')}</span></>}
           hint={L('إذا عرّفك أحد سفراء HTUx بالبرنامج', 'If an HTUx ambassador told you about Nomu')} full>
           {text('referral', { placeholder: 'TTU-07', dir: 'ltr', clean: v => v.toUpperCase() })}
@@ -189,11 +213,14 @@ export default function StepDetails() {
           </label>
           {errors.jordanian && <span className="err"><AlertCircle size={13} /> {errors.jordanian}</span>}
         </div>
-      </Section>
+          </div></div>}
+        </motion.div>
+      </AnimatePresence>
 
       <ActionBar>
+        {pg > 0 && <button className="btn btn-ghost btn-lg back-sq" onClick={() => go(pg - 1)} aria-label={L('السابق', 'Back')}><Back size={22} /></button>}
         <button className="btn btn-primary btn-lg btn-block" onClick={next}>
-          {L('التالي: اكتشف مسارك', 'Next: find your pathway')} <Arrow size={20} />
+          {pg === PAGES1.length - 1 ? L('التالي: اكتشف مسارك', 'Next: find your pathway') : pg === 0 ? (i._auto?.length ? L('متابعة', 'Continue') : L('التالي', 'Next')) : L('التالي', 'Next')} <Arrow size={20} />
         </button>
       </ActionBar>
     </>
