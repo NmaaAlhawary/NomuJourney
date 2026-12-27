@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, useParams, Link, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Check, CloudCheck, UserRound, Compass, ClipboardCheck, ShieldCheck, Timer, Users } from 'lucide-react'
+import { X, Check, CloudCheck, UserRound, Compass, ClipboardCheck, ShieldCheck, Timer } from 'lucide-react'
 import { Logos, BrandSwitch, LangButton } from '../components/Header.jsx'
 import { useApp, validateInfo } from '../store.jsx'
 import { QUIZ, PATHWAYS } from '../data.js'
@@ -82,7 +82,6 @@ export default function Apply() {
           )}
 
           <div className="aside-card aside-info">
-            <div><Users size={18} /><span><b>350</b> {L('مقعداً لكل جامعة', 'seats per university')}</span></div>
             <div><Timer size={18} /><span>{L('القرار خلال ', 'Decision within ')}<b>{L('10 أيام', '10 days')}</b></span></div>
             <div><ShieldCheck size={18} /><span>{L('بياناتك محمية ولا تُشارك إلا مع الجهات الممولة', 'Your data is shared only with the funders')}</span></div>
           </div>

@@ -189,10 +189,12 @@ export default function Landing() {
         </div>
       </section>
 
+      <div className="journey-wrap np-wrap" ref={dropP.wrap}>
+      <JourneyLine wrapRef={dropP.wrap} pointsRef={dropP.pts} />
       {/* ---------- الأرقام ---------- */}
       <section className="section numbers-sec">
         <div className="wrap">
-          <LineTitle joined ringRef={jp(5)}>{L('نمو بالأرقام', 'Nomu in numbers')}</LineTitle>
+          <LineTitle joined ringRef={jp(5)} endRef={dropP.a}>{L('نمو بالأرقام', 'Nomu in numbers')}</LineTitle>
           <div className="num-circles">
             {[
               [Users, 4000, L('فرصة مجانية', 'free places')],
@@ -211,9 +213,7 @@ export default function Landing() {
       </section>
 
       {/* ---------- المسارات المتاحة ---------- */}
-      <section className="section tinted" id="pathways" ref={dropP.wrap}>
-        <JourneyLine wrapRef={dropP.wrap} pointsRef={dropP.pts} />
-        <span className="j-anchor2" ref={dropP.a} aria-hidden />
+      <section className="section tinted" id="pathways">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
             <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropP.b} />{L('10 مسارات مجانية', '10 free pathways')}</span>
@@ -231,6 +231,8 @@ export default function Landing() {
           </motion.div>
         </div>
       </section>
+
+      </div>
 
       {/* ---------- الأهلية ---------- */}
       <section className="section" ref={dropE.wrap}>
@@ -257,12 +259,10 @@ export default function Landing() {
       </section>
 
       {/* ---------- أسئلة شائعة ---------- */}
-      <section className="section tinted" ref={dropF.wrap}>
-        <JourneyLine wrapRef={dropF.wrap} pointsRef={dropF.pts} />
-        <span className="j-anchor2" ref={dropF.a} aria-hidden />
+      <section className="section tinted">
         <div className="wrap faq-wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropF.b} />FAQ</span>
+            <span className="eyebrow">FAQ</span>
             <h2>{L('أسئلة شائعة', 'Common questions')}</h2>
           </motion.div>
           <Faq />
@@ -274,7 +274,7 @@ export default function Landing() {
         <JourneyLine wrapRef={partnersRef} pointsRef={pts2} enterLast />
         <span className="j-anchor" ref={jp2(0)} aria-hidden />
         <div className="wrap">
-          <LineTitle joined ringRef={jp2(1)}>{L('الشركاء', 'Partners')}</LineTitle>
+          <LineTitle joined short ringRef={jp2(1)}>{L('الشركاء', 'Partners')}</LineTitle>
           <div className="partners2">
             {[
               [img('ghorair.jpg'), L('مؤسسة عبدالله الغرير', 'Abdulla Al Ghurair Foundation'), L('الجهة الممولة', 'Funding partner')],
@@ -325,11 +325,11 @@ function useDrop() {
   return useRef({ wrap, pts, a: el => { pts.current[0] = el }, b: el => { pts.current[1] = el } }).current
 }
 
-function LineTitle({ children, joined, ringRef }) {
+function LineTitle({ children, joined, short, ringRef, endRef }) {
   // joined: the journey line itself arrives from the side and forms the first rule
   return (
-    <div className={`line-title ${joined ? 'joined' : ''}`}>
-      <i className="lt-line" /><span className="lt-ring" ref={ringRef} /><h2>{children}</h2><i className="lt-line" />
+    <div className={`line-title ${joined ? 'joined' : ''} ${short ? 'short' : ''}`}>
+      <i className="lt-line" /><span className="lt-ring" ref={ringRef} /><h2>{children}</h2><i className={`lt-line ${endRef ? 'has-end' : ''}`}>{endRef && <span className="lt-end" ref={endRef} />}</i>
     </div>
   )
 }
