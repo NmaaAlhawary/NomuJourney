@@ -37,6 +37,7 @@ export default function Landing() {
   const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const wrapRef = useRef(null), heroRef = useRef(null), pts = useRef([])
   const jp = i => el => { pts.current[i] = el }
+  const dropP = useDrop(), dropE = useDrop(), dropF = useDrop()
   const partnersRef = useRef(null), pts2 = useRef([])
   const jp2 = i => el => { pts2.current[i] = el }
 
@@ -210,10 +211,12 @@ export default function Landing() {
       </section>
 
       {/* ---------- المسارات المتاحة ---------- */}
-      <section className="section tinted" id="pathways">
+      <section className="section tinted" id="pathways" ref={dropP.wrap}>
+        <JourneyLine wrapRef={dropP.wrap} pointsRef={dropP.pts} />
+        <span className="j-anchor2" ref={dropP.a} aria-hidden />
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('10 مسارات مجانية', '10 free pathways')}</span>
+            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropP.b} />{L('10 مسارات مجانية', '10 free pathways')}</span>
             <h2>{L('المسارات المتاحة', 'Available pathways')}</h2>
           </motion.div>
           <div className="filters" role="tablist">
@@ -230,10 +233,12 @@ export default function Landing() {
       </section>
 
       {/* ---------- الأهلية ---------- */}
-      <section className="section">
+      <section className="section" ref={dropE.wrap}>
+        <JourneyLine wrapRef={dropE.wrap} pointsRef={dropE.pts} />
+        <span className="j-anchor2" ref={dropE.a} aria-hidden />
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('قبل أن تقدّم', 'Before you apply')}</span>
+            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropE.b} />{L('قبل أن تقدّم', 'Before you apply')}</span>
             <h2>{L('من يمكنه التقديم؟', 'Who can apply?')}</h2>
           </motion.div>
           <div className="elig">
@@ -252,10 +257,12 @@ export default function Landing() {
       </section>
 
       {/* ---------- أسئلة شائعة ---------- */}
-      <section className="section tinted">
+      <section className="section tinted" ref={dropF.wrap}>
+        <JourneyLine wrapRef={dropF.wrap} pointsRef={dropF.pts} />
+        <span className="j-anchor2" ref={dropF.a} aria-hidden />
         <div className="wrap faq-wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">FAQ</span>
+            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropF.b} />FAQ</span>
             <h2>{L('أسئلة شائعة', 'Common questions')}</h2>
           </motion.div>
           <Faq />
@@ -311,6 +318,11 @@ export default function Landing() {
       </div>
     </>
   )
+}
+
+function useDrop() {
+  const wrap = useRef(null), pts = useRef([])
+  return useRef({ wrap, pts, a: el => { pts.current[0] = el }, b: el => { pts.current[1] = el } }).current
 }
 
 function LineTitle({ children, joined, ringRef }) {
