@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   LayoutDashboard, Users, Scale, Search, Download, X, Check, Clock, Ban, Flag, ShieldCheck, Armchair,
   AlertTriangle, Timer, UserCheck, ChevronDown, Sparkles, Phone, Lock, FileText, BriefcaseBusiness, CodeXml, Globe, Award, Eye,
+  Mail, MessageCircle, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, StickyNote, Send, History, Settings, Megaphone,
+  LayoutGrid, Hourglass, CircleCheck, ListChecks, Video, MapPin, Trash2,
 } from 'lucide-react'
 import Shell, { Kpi, Bars, LoginCard } from './Shell.jsx'
 import { useApp, AREAS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
-import { allApplicants, saveDecision, toCSV, SEATS_PER_UNI } from './data.js'
+import { allApplicants, saveDecision, saveDecisions, toCSV, getSettings, addNote, saveInterview, getLog } from './data.js'
+import { Seats, Ambassadors, Messages, Interviews, Activity, SettingsTab, download } from './AdminTabs.jsx'
+import { QUIZ } from '../data.js'
 import Icon from '../icons.jsx'
 import { openFile, fmtSize } from '../files.js'
 
@@ -15,7 +19,7 @@ const SESSION = 'nomu-admin-session'
 
 export default function Admin() {
   const [signedIn, setSignedIn] = useState(() => { try { return !!sessionStorage.getItem(SESSION) } catch { return false } })
-  if (!signedIn) return <AdminLogin onIn={() => { try { sessionStorage.setItem(SESSION, '1') } catch {} setSignedIn(true) }} />
+  if (!signedIn) return <AdminLogin onIn={email => { try { sessionStorage.setItem(SESSION, email || 'selection@htux.org') } catch {} setSignedIn(true) }} />
   return <Dashboard onOut={() => { try { sessionStorage.removeItem(SESSION) } catch {} setSignedIn(false) }} />
 }
 
@@ -25,7 +29,7 @@ function AdminLogin({ onIn }) {
   const [pw, setPw] = useState('nomu2026')
   return (
     <LoginCard icon={<Lock size={26} />} title={L('لوحة فريق الاختيار', 'Selection team dashboard')} sub={L('فريق التفعيل في الجامعات وHTUX', 'University Activation Teams and HTUX central')}>
-      <form className="login-form" onSubmit={e => { e.preventDefault(); onIn() }}>
+      <form className="login-form" onSubmit={e => { e.preventDefault(); onIn(email.trim()) }}>
         <label>{L('البريد الإلكتروني', 'Email')}<input value={email} onChange={e => setEmail(e.target.value)} dir="ltr" /></label>
         <label>{L('كلمة المرور', 'Password')}<input type="password" value={pw} onChange={e => setPw(e.target.value)} dir="ltr" /></label>
         <button className="btn btn-primary btn-lg btn-block">{L('دخول', 'Sign in')}</button>
@@ -45,58 +49,126 @@ function Dashboard({ onOut }) {
   const { L, S } = useApp()
   const [tab, setTab] = useState('overview')
   const [ver, setVer] = useState(0)
-  const rows = useMemo(() => allApplicants(), [ver])
+  const rows = useMemo(() => allApplicants(), [ver]) // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(null)
+  const [order, setOrder] = useState([])
+  const [preset, setPreset] = useState(null)
   const refresh = () => setVer(v => v + 1)
+  const cfg = getSettings()
 
   const needReview = rows.filter(a => a.s.suggest === 'review' && !a.decision).length
+  const upcoming = rows.filter(a => a.interview && a.interview.date >= new Date().toISOString().slice(0, 10)).length
   const tabs = [
     ['overview', <LayoutDashboard key="i" size={18} />, L('نظرة عامة', 'Overview')],
     ['applicants', <Users key="i" size={18} />, L('المتقدمون', 'Applicants'), rows.length],
+    ['interviews', <CalendarClock key="i" size={18} />, L('المقابلات', 'Interviews'), upcoming || null],
+    ['seats', <LayoutGrid key="i" size={18} />, L('المقاعد والمسارات', 'Seats & pathways')],
+    ['ambassadors', <Megaphone key="i" size={18} />, L('السفراء', 'Ambassadors')],
+    ['messages', <Send key="i" size={18} />, L('الرسائل', 'Messages')],
     ['fairness', <Scale key="i" size={18} />, L('العدالة', 'Fairness')],
+    ['activity', <History key="i" size={18} />, L('سجل النشاط', 'Activity log')],
+    ['settings', <Settings key="i" size={18} />, L('الإعدادات', 'Settings')],
   ]
   const current = open && rows.find(a => a.id === open)
+  const go = (t, p = null) => { setPreset(p); setTab(t) }
+  const openFrom = (id, ids) => { setOrder(ids || []); setOpen(id) }
 
   return (
-    <Shell title={L('الاختيار · نمو الجنوب', 'Selection · Nomu South')} role={L('الدورة 1', 'Intake 1')} tabs={tabs} tab={tab} setTab={setTab} onSignOut={onOut}>
-      {tab === 'overview' && <Overview rows={rows} needReview={needReview} goReview={() => setTab('applicants')} />}
-      {tab === 'applicants' && <Applicants rows={rows} onOpen={setOpen} />}
+    <Shell title={L('الاختيار · نمو الجنوب', 'Selection · Nomu South')} role={L('الدورة 1', 'Intake 1')} tabs={tabs} tab={tab} setTab={t => go(t)} onSignOut={onOut}>
+      {tab === 'overview' && <Overview rows={rows} cfg={cfg} needReview={needReview} go={go} onOpen={openFrom} />}
+      {tab === 'applicants' && <Applicants key={JSON.stringify(preset)} rows={rows} cfg={cfg} preset={preset} onOpen={openFrom} refresh={refresh} />}
+      {tab === 'interviews' && <Interviews rows={rows} onOpen={openFrom} refresh={refresh} />}
+      {tab === 'seats' && <Seats rows={rows} cfg={cfg} go={go} />}
+      {tab === 'ambassadors' && <Ambassadors rows={rows} go={go} />}
+      {tab === 'messages' && <Messages rows={rows} refresh={refresh} />}
       {tab === 'fairness' && <Fairness rows={rows} />}
+      {tab === 'activity' && <Activity rows={rows} ver={ver} onOpen={openFrom} />}
+      {tab === 'settings' && <SettingsTab refresh={refresh} />}
       <AnimatePresence>
-        {current && <Drawer key={current.id} a={current} onClose={() => setOpen(null)} onDecide={(d, note) => { saveDecision(current.id, d, note); refresh() }} lang={S.lang} />}
+        {current && <Drawer key={current.id} a={current} order={order} cfg={cfg} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
+          onDecide={(d, note) => { saveDecision(current.id, d, note); refresh() }} lang={S.lang} />}
       </AnimatePresence>
     </Shell>
   )
 }
 
-function uniName(id, L) { const u = UNIVERSITIES.find(x => x.id === id); return u ? L(u.ar, u.en.replace(/ \(.*\)$/, '')) : '—' }
-function uniShort(id) { return { ttu: 'TTU', mutah: 'Mutah', ahu: 'AHU', other: '—' }[id] || '—' }
+export function uniName(id, L) { const u = UNIVERSITIES.find(x => x.id === id); return u ? L(u.ar, u.en.replace(/ \(.*\)$/, '')) : '—' }
+export function uniShort(id) { return { ttu: 'TTU', mutah: 'Mutah', ahu: 'AHU', other: '—' }[id] || '—' }
 
 // ---------- Overview ----------
-function Overview({ rows, needReview, goReview }) {
+function Overview({ rows, cfg, needReview, go, onOpen }) {
   const { L, pw } = useApp()
   const unis = ['ttu', 'mutah', 'ahu']
   const accepted = rows.filter(a => a.decision?.decision === 'accept')
   const women = rows.filter(a => a.info.gender === 'f').length
   const byPath = Object.keys(PATHWAYS).map(k => ({ label: pw(k).name, value: rows.filter(a => a.pathway === k).length })).sort((a, b) => b.value - a.value)
   const sprintDone = rows.filter(a => a.sprint === 7).length
+  const overdue = rows.filter(a => !a.decision && a.waiting >= cfg.slaDays - 2)
+  const noCv = rows.filter(a => !a.info.cv).length
+  const today = new Date().toISOString().slice(0, 10)
+  const ivToday = rows.filter(a => a.interview?.date === today)
+  const pct = n => rows.length ? Math.round((n / rows.length) * 100) : 0
+  // application window
+  const now = new Date(), opens = new Date(cfg.opens), closes = new Date(cfg.closes + 'T23:59')
+  const phase = now < opens ? 'soon' : now > closes ? 'closed' : 'open'
+  const daysTo = d => Math.max(0, Math.ceil((d - now) / 864e5))
+  // last 14 days
+  const days = Array.from({ length: 14 }, (_, k) => { const d = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { d, n: rows.filter(a => a.submittedAt.slice(0, 10) === d).length } })
+  const maxDay = Math.max(1, ...days.map(x => x.n))
+  const funnel = [
+    [L('قدّموا', 'Applied'), rows.length],
+    [L('بدأوا التحدي', 'Started sprint'), rows.filter(a => a.sprint > 0).length],
+    [L('أنهوا التحدي', 'Finished sprint'), sprintDone],
+    [L('قرار مُتخذ', 'Decided'), rows.filter(a => a.decision).length],
+    [L('مقبولون', 'Accepted'), accepted.length],
+  ]
   return (
     <>
-      <div className="dash-head"><h1>{L('نظرة عامة', 'Overview')}</h1><p>{L('الدورة الأولى · القرار خلال 10 أيام من التقديم', 'Intake 1 · decision within 10 days of applying')}</p></div>
+      <div className="dash-head row">
+        <div><h1>{L('نظرة عامة', 'Overview')}</h1><p>{L(`الدورة الأولى · القرار خلال ${cfg.slaDays} أيام من التقديم`, `Intake 1 · decision within ${cfg.slaDays} days of applying`)}</p></div>
+        <span className={`window-pill ${phase}`}><CalendarDays size={15} />
+          {phase === 'open' ? L(`التقديم مفتوح · يغلق بعد ${daysTo(closes)} يوم`, `Applications open · close in ${daysTo(closes)} days`)
+            : phase === 'soon' ? L(`يفتح التقديم بعد ${daysTo(opens)} يوم`, `Opens in ${daysTo(opens)} days`) : L('التقديم مغلق', 'Applications closed')}
+        </span>
+      </div>
       <div className="kpis">
         <Kpi icon={<Users size={20} />} value={rows.length} label={L('طلب', 'applications')} />
-        <Kpi icon={<Armchair size={20} />} value={SEATS_PER_UNI * 3} label={L('مقعد (350 لكل جامعة)', 'seats (350 per university)')} />
+        <Kpi icon={<Armchair size={20} />} value={`${accepted.length} / ${cfg.seatsPerUni * 3}`} label={L(`مقعد مشغول (${cfg.seatsPerUni} لكل جامعة)`, `seats filled (${cfg.seatsPerUni} per university)`)} />
         <Kpi icon={<AlertTriangle size={20} />} value={needReview} label={L('بحاجة لمراجعة', 'need review')} tone="warn" />
-        <Kpi icon={<UserCheck size={20} />} value={`${Math.round((women / rows.length) * 100)}%`} label={L('نساء (الهدف 50%)', 'women (target 50%)')} />
+        <Kpi icon={<UserCheck size={20} />} value={`${pct(women)}%`} label={L('نساء (الهدف 50%)', 'women (target 50%)')} />
       </div>
 
-      {needReview > 0 && (
-        <button className="review-banner" onClick={goReview}>
-          <AlertTriangle size={18} /> <span>{L(`${needReview} طلباً بحاجة لمراجعة بشرية — لا يُرفض أي طلب دون مراجعة`, `${needReview} applications need a human review — nothing is rejected unreviewed`)}</span><b>{L('راجع الآن', 'Review now')}</b>
-        </button>
-      )}
+      <div className="todo">
+        <h3><ListChecks size={18} /> {L('مهام اليوم', 'To do today')}</h3>
+        <div className="todo-list">
+          <button onClick={() => go('applicants', { status: 'review' })} className={needReview ? 'warn' : 'done'}>
+            {needReview ? <AlertTriangle size={17} /> : <CircleCheck size={17} />}<span><b>{needReview}</b> {L('طلباً بحاجة لمراجعة بشرية', 'applications need a human review')}</span><ChevronLeft className="flip" size={16} />
+          </button>
+          <button onClick={() => go('applicants', { status: 'undecided', overdue: true })} className={overdue.length ? 'danger' : 'done'}>
+            {overdue.length ? <Hourglass size={17} /> : <CircleCheck size={17} />}<span><b>{overdue.length}</b> {L(`قريبة من مهلة ${cfg.slaDays} أيام أو تجاوزتها`, `near or past the ${cfg.slaDays}-day deadline`)}</span><ChevronLeft className="flip" size={16} />
+          </button>
+          <button onClick={() => go('interviews')} className={ivToday.length ? 'info' : 'done'}>
+            <CalendarClock size={17} /><span><b>{ivToday.length}</b> {L('مقابلات اليوم', 'interviews today')}</span><ChevronLeft className="flip" size={16} />
+          </button>
+          <button onClick={() => go('messages', { audience: 'nocv' })} className={noCv ? 'info' : 'done'}>
+            <FileText size={17} /><span><b>{noCv}</b> {L('بدون سيرة ذاتية — ذكّرهم', 'without a CV — remind them')}</span><ChevronLeft className="flip" size={16} />
+          </button>
+        </div>
+      </div>
 
       <div className="dash-grid">
+        <section className="dcard">
+          <h3>{L('الطلبات اليومية · آخر 14 يوماً', 'New applications · last 14 days')}</h3>
+          <div className="vcols">
+            {days.map(x => <span key={x.d} title={`${x.d}: ${x.n}`}><i style={{ height: `${(x.n / maxDay) * 100}%` }} /><small dir="ltr">{x.d.slice(8)}</small></span>)}
+          </div>
+        </section>
+        <section className="dcard">
+          <h3>{L('مسار المتقدم', 'Applicant funnel')}</h3>
+          <div className="funnel">
+            {funnel.map(([l, n]) => <div key={l} className="fn"><span>{l}</span><span className="fn-bar"><i style={{ width: `${pct(n)}%` }} /></span><b>{n}</b><small>{pct(n)}%</small></div>)}
+          </div>
+        </section>
         <section className="dcard">
           <h3>{L('المقاعد حسب الجامعة', 'Seats by university')}</h3>
           <div className="uni-seats">
@@ -106,8 +178,8 @@ function Overview({ rows, needReview, goReview }) {
               return (
                 <div key={u} className="us">
                   <div className="us-top"><b>{uniName(u, L)}</b><span>{apps} {L('طلب', 'apps')}</span></div>
-                  <div className="us-bar"><i style={{ width: `${(acc / SEATS_PER_UNI) * 100}%` }} /></div>
-                  <small>{acc} / {SEATS_PER_UNI} {L('مقعد مُشغول', 'seats filled')}</small>
+                  <div className="us-bar"><i style={{ width: `${(acc / cfg.seatsPerUni) * 100}%` }} /></div>
+                  <small>{acc} / {cfg.seatsPerUni} {L('مقعد مُشغول', 'seats filled')}</small>
                 </div>
               )
             })}
@@ -115,70 +187,132 @@ function Overview({ rows, needReview, goReview }) {
         </section>
         <section className="dcard">
           <h3>{L('تحدّي البداية', 'Starter Sprint')}</h3>
-          <div className="big-stat"><b>{Math.round((sprintDone / rows.length) * 100)}%</b><span>{L('أنهوا الأيام السبعة', 'finished all 7 days')}</span></div>
+          <div className="big-stat"><b>{pct(sprintDone)}%</b><span>{L('أنهوا الأيام السبعة', 'finished all 7 days')}</span></div>
           <Bars rows={Array.from({ length: 7 }, (_, d) => ({ label: L(`اليوم ${d + 1}`, `Day ${d + 1}`), value: rows.filter(a => a.sprint >= d + 1).length }))} max={rows.length} />
         </section>
         <section className="dcard span2">
           <h3>{L('الطلبات حسب المسار', 'Applications by pathway')}</h3>
           <Bars rows={byPath} />
         </section>
+        {overdue.length > 0 && (
+          <section className="dcard span2">
+            <h3>{L('الأقدم بانتظار قرار', 'Waiting longest for a decision')}</h3>
+            <div className="mini-list">
+              {overdue.sort((a, b) => b.waiting - a.waiting).slice(0, 6).map(a => (
+                <button key={a.id} onClick={() => onOpen(a.id, overdue.map(x => x.id))}>
+                  <i className={`av av-${a.info.gender}`}>{L(a.info.nameAr, a.info.nameEn)[0]}</i>
+                  <span><b>{L(a.info.nameAr, a.info.nameEn)}</b><small>{uniShort(a.info.uni)} · {pw(a.pathway).name}</small></span>
+                  <Waiting a={a} cfg={getSettings()} />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   )
 }
 
+export function Waiting({ a, cfg }) {
+  const { L } = useApp()
+  if (a.decision) return null
+  const left = cfg.slaDays - a.waiting
+  return <span className={`wait ${left < 0 ? 'late' : left <= 2 ? 'soon' : ''}`} title={L('أيام منذ التقديم', 'Days since applying')}><Hourglass size={12} /> {left < 0 ? L(`متأخر ${-left} يوم`, `${-left}d late`) : L(`${left} يوم متبقٍ`, `${left}d left`)}</span>
+}
+
 // ---------- Applicants ----------
-function Applicants({ rows, onOpen }) {
+function Applicants({ rows, cfg, preset, onOpen, refresh }) {
   const { L, pw } = useApp()
-  const [q, setQ] = useState('')
-  const [uni, setUni] = useState('')
-  const [path, setPath] = useState('')
-  const [status, setStatus] = useState('')
-  const [sort, setSort] = useState('score')
+  const [q, setQ] = useState(preset?.q || '')
+  const [uni, setUni] = useState(preset?.uni || '')
+  const [path, setPath] = useState(preset?.path || '')
+  const [status, setStatus] = useState(preset?.status || '')
+  const [gender, setGender] = useState('')
+  const [gov, setGov] = useState('')
+  const [docs, setDocs] = useState('')
+  const [overdue, setOverdue] = useState(!!preset?.overdue)
+  const [sort, setSort] = useState(preset?.overdue ? 'waiting' : 'score')
+  const [sel, setSel] = useState(() => new Set())
+  const [more, setMore] = useState(false)
+  const [limit, setLimit] = useState(60)
 
   const list = rows.filter(a => {
     if (uni && a.info.uni !== uni) return false
     if (path && a.pathway !== path) return false
+    if (gender && a.info.gender !== gender) return false
+    if (gov && a.info.gov !== gov) return false
+    if (docs === 'cv' && !a.info.cv) return false
+    if (docs === 'nocv' && a.info.cv) return false
+    if (docs === 'linkedin' && !a.info.linkedin) return false
+    if (docs === 'flag' && !a.flag) return false
+    if (docs === 'interview' && !a.interview) return false
+    if (overdue && (a.decision || a.waiting < cfg.slaDays - 2)) return false
     if (status === 'undecided' && a.decision) return false
     if (status === 'review' && !(a.s.suggest === 'review' && !a.decision)) return false
     if (status && !['undecided', 'review'].includes(status) && a.decision?.decision !== status) return false
     if (q) {
       const t = q.toLowerCase()
-      if (![a.info.nameAr, a.info.nameEn, a.info.nid, a.ref, a.info.referral].some(v => String(v || '').toLowerCase().includes(t))) return false
+      if (![a.info.nameAr, a.info.nameEn, a.info.nid, a.ref, a.info.referral, a.info.email, a.info.phone].some(v => String(v || '').toLowerCase().includes(t))) return false
     }
     return true
-  }).sort((a, b) => sort === 'score' ? b.s.total - a.s.total : sort === 'sprint' ? b.sprint - a.sprint : new Date(b.submittedAt) - new Date(a.submittedAt))
+  }).sort((a, b) => sort === 'score' ? b.s.total - a.s.total : sort === 'sprint' ? b.sprint - a.sprint : sort === 'waiting' ? b.waiting - a.waiting : new Date(b.submittedAt) - new Date(a.submittedAt))
 
-  const exportCSV = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([toCSV(list)], { type: 'text/csv;charset=utf-8' }))
-    a.download = `nomu-applicants-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-  }
+  const shown = list.slice(0, limit)
+  const allOn = shown.length > 0 && shown.every(a => sel.has(a.id))
+  const toggle = id => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const toggleAll = () => setSel(s => { const n = new Set(s); shown.forEach(a => allOn ? n.delete(a.id) : n.add(a.id)); return n })
+  const bulk = d => { saveDecisions([...sel], d); setSel(new Set()); refresh() }
+  const exportCSV = (only) => download(`nomu-applicants-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(only ? list.filter(a => sel.has(a.id)) : list), 'text/csv;charset=utf-8')
+  const active = [uni, path, status, gender, gov, docs, overdue && 'o'].filter(Boolean).length
+  const clear = () => { setUni(''); setPath(''); setStatus(''); setGender(''); setGov(''); setDocs(''); setOverdue(false); setQ('') }
 
   return (
     <>
       <div className="dash-head row">
         <div><h1>{L('قائمة الاختيار', 'Selection queue')}</h1><p>{L('مرتبة حسب نقاط الذكاء الاصطناعي — الفريق يقرر', 'Ranked by AI score — the team decides')}</p></div>
-        <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Download size={16} /> CSV</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => exportCSV(false)}><Download size={16} /> CSV</button>
       </div>
       <div className="filters-bar">
-        <label className="search"><Search size={16} /><input placeholder={L('بحث بالاسم، الرقم الوطني، رمز السفير…', 'Search name, national ID, ambassador…')} value={q} onChange={e => setQ(e.target.value)} /></label>
+        <label className="search"><Search size={16} /><input placeholder={L('بحث بالاسم، الرقم الوطني، الهاتف، البريد، رمز السفير…', 'Search name, national ID, phone, email, ambassador…')} value={q} onChange={e => setQ(e.target.value)} /></label>
         <Select value={uni} onChange={setUni} all={L('كل الجامعات', 'All universities')} options={['ttu', 'mutah', 'ahu'].map(u => [u, uniName(u, L)])} />
         <Select value={path} onChange={setPath} all={L('كل المسارات', 'All pathways')} options={Object.keys(PATHWAYS).map(k => [k, pw(k).name])} />
         <Select value={status} onChange={setStatus} all={L('كل الحالات', 'All statuses')} options={[['review', L('بحاجة لمراجعة', 'Needs review')], ['undecided', L('بلا قرار', 'Undecided')], ['accept', L('مقبول', 'Accepted')], ['waitlist', L('انتظار', 'Waitlist')], ['notnow', L('ليس هذه المرة', 'Not this time')]]} />
-        <Select value={sort} onChange={setSort} options={[['score', L('الترتيب: النقاط', 'Sort: score')], ['sprint', L('الترتيب: التحدي', 'Sort: sprint')], ['new', L('الترتيب: الأحدث', 'Sort: newest')]]} />
+        <Select value={sort} onChange={setSort} options={[['score', L('الترتيب: النقاط', 'Sort: score')], ['sprint', L('الترتيب: التحدي', 'Sort: sprint')], ['waiting', L('الترتيب: الأطول انتظاراً', 'Sort: waiting longest')], ['new', L('الترتيب: الأحدث', 'Sort: newest')]]} />
       </div>
-      <div className="count-line">{L(`${list.length} متقدم`, `${list.length} applicants`)}</div>
+      {more && (
+        <div className="filters-bar more">
+          <Select value={gender} onChange={setGender} all={L('الجنس: الكل', 'Gender: all')} options={[['f', L('نساء', 'Women')], ['m', L('رجال', 'Men')]]} />
+          <Select value={gov} onChange={setGov} all={L('كل المحافظات', 'All governorates')} options={GOVERNORATES.map(([v, a, e]) => [v, L(a, e)])} />
+          <Select value={docs} onChange={setDocs} all={L('المستندات: الكل', 'Documents: all')} options={[['cv', L('لديه سيرة ذاتية', 'Has CV')], ['nocv', L('بدون سيرة ذاتية', 'No CV')], ['linkedin', L('لديه LinkedIn', 'Has LinkedIn')], ['flag', L('عليه علامة', 'Flagged')], ['interview', L('لديه مقابلة', 'Has interview')]]} />
+          <label className="check-pill"><input type="checkbox" checked={overdue} onChange={e => setOverdue(e.target.checked)} /> <Hourglass size={14} /> {L('قريب من المهلة', 'Near deadline')}</label>
+        </div>
+      )}
+      <div className="count-line">{L(`${list.length} متقدم`, `${list.length} applicants`)}{active > 0 && <button className="text-btn" onClick={clear}><X size={13} /> {L('مسح الفلاتر', 'Clear filters')}</button>}
+        <button className={`btn btn-ghost btn-sm more-btn ${more ? 'on' : ''}`} onClick={() => setMore(m => !m)}><ChevronDown size={15} /> {L('فلاتر أكثر', 'More filters')}</button></div>
+
+      {sel.size > 0 && (
+        <div className="bulk-bar">
+          <b>{L(`${sel.size} محدد`, `${sel.size} selected`)}</b>
+          <button className="dec ok" onClick={() => bulk('accept')}><Check size={15} /> {L('قبول', 'Accept')}</button>
+          <button className="dec warn" onClick={() => bulk('waitlist')}><Clock size={15} /> {L('انتظار', 'Waitlist')}</button>
+          <button className="dec muted" onClick={() => bulk('notnow')}><Ban size={15} /> {L('ليس الآن', 'Not now')}</button>
+          <button className="dec" onClick={() => bulk(null)}><X size={15} /> {L('إلغاء القرار', 'Clear')}</button>
+          <span className="grow" />
+          <button className="text-btn" onClick={() => exportCSV(true)}><Download size={14} /> CSV</button>
+          <button className="icon-btn sm" onClick={() => setSel(new Set())} title={L('إلغاء التحديد', 'Deselect')}><X size={16} /></button>
+        </div>
+      )}
 
       <div className="atable">
         <div className="at-head">
-          <span>{L('المتقدم', 'Applicant')}</span><span>{L('الجامعة', 'Uni')}</span><span>{L('المسار', 'Pathway')}</span>
+          <span className="at-namehead"><input type="checkbox" className="at-check" checked={allOn} onChange={toggleAll} aria-label={L('تحديد الكل', 'Select all')} />{L('المتقدم', 'Applicant')}</span><span>{L('الجامعة', 'Uni')}</span><span>{L('المسار', 'Pathway')}</span>
           <span>{L('النقاط', 'Score')}</span><span>{L('التحدي', 'Sprint')}</span><span>{L('اقتراح AI', 'AI suggests')}</span><span>{L('القرار', 'Decision')}</span>
         </div>
-        {list.slice(0, 120).map(a => (
-          <button className="at-row" key={a.id} onClick={() => onOpen(a.id)}>
+        {shown.map(a => (
+          <div role="button" tabIndex={0} className={`at-row ${sel.has(a.id) ? 'sel' : ''}`} key={a.id} onClick={() => onOpen(a.id, list.map(x => x.id))}
+            onKeyDown={e => { if (e.key === 'Enter') onOpen(a.id, list.map(x => x.id)) }}>
             <span className="at-name">
+              <input type="checkbox" className="at-check" checked={sel.has(a.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(a.id)} aria-label={L('تحديد', 'Select')} />
               <i className={`av av-${a.info.gender}`}>{(L(a.info.nameAr, a.info.nameEn) || '?').trim()[0]}</i>
               <b>{L(a.info.nameAr, a.info.nameEn)} {!a.demo && <em className="new-tag">{L('جديد', 'New')}</em>}</b>
               <small dir="ltr">{a.ref}{a.flag && <i className="flag-tag"><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر؟', 'Duplicate ID?') : L('نص منسوخ؟', 'Copied text?')}</i>}
@@ -187,6 +321,8 @@ function Applicants({ rows, onOpen }) {
                   {a.info.linkedin && <i title="LinkedIn"><BriefcaseBusiness size={11} /></i>}
                   {a.info.github && <i title="GitHub"><CodeXml size={11} /></i>}
                   {a.info.certs?.length > 0 && <i title={L('شهادات', 'Certificates')}><Award size={11} /> {a.info.certs.length}</i>}
+                  {a.interview && <i title={L('مقابلة', 'Interview')}><CalendarClock size={11} /></i>}
+                  {a.notes.length > 0 && <i title={L('ملاحظات', 'Notes')}><StickyNote size={11} /> {a.notes.length}</i>}
                 </span></small>
             </span>
             <span className="at-uni">{uniShort(a.info.uni)}</span>
@@ -194,17 +330,17 @@ function Applicants({ rows, onOpen }) {
             <span className="at-score"><ScorePill v={a.s.total} /></span>
             <span className="at-sprint"><SprintDots n={a.sprint} /></span>
             <span className="at-ai"><Status d={a.s.suggest} /></span>
-            <span className="at-dec">{a.decision ? <Status d={a.decision.decision} solid /> : <span className="dash-muted">—</span>}</span>
-          </button>
+            <span className="at-dec">{a.decision ? <Status d={a.decision.decision} solid /> : <Waiting a={a} cfg={cfg} />}</span>
+          </div>
         ))}
-        {list.length > 120 && <div className="count-line">{L('يُعرض أول 120 — استخدم الفلاتر', 'Showing first 120 — use the filters')}</div>}
+        {list.length > limit && <button className="load-more" onClick={() => setLimit(l => l + 60)}>{L(`عرض المزيد (${list.length - limit} متبقٍ)`, `Show more (${list.length - limit} left)`)}</button>}
         {!list.length && <div className="empty">{L('لا نتائج', 'No results')}</div>}
       </div>
     </>
   )
 }
 
-function Select({ value, onChange, options, all }) {
+export function Select({ value, onChange, options, all }) {
   return (
     <label className="sel">
       <select value={value} onChange={e => onChange(e.target.value)}>
@@ -215,9 +351,9 @@ function Select({ value, onChange, options, all }) {
     </label>
   )
 }
-const ScorePill = ({ v }) => <span className={`score-pill ${v >= 68 ? 'hi' : v >= 52 ? 'mid' : 'lo'}`}>{v}</span>
+export const ScorePill = ({ v }) => <span className={`score-pill ${v >= 68 ? 'hi' : v >= 52 ? 'mid' : 'lo'}`}>{v}</span>
 const SprintDots = ({ n }) => <span className="sprint-dots" title={`${n}/7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}<b>{n}/7</b></span>
-function Status({ d, solid }) {
+export function Status({ d, solid }) {
   const { L } = useApp()
   const m = DEC_META[d]; if (!m) return null
   const I = m.icon
@@ -250,10 +386,122 @@ function Docs({ a }) {
   )
 }
 
+// ---------- drawer sections ----------
+function Contact({ a }) {
+  const { L } = useApp()
+  const i = a.info
+  // example applicants have made-up numbers/emails: never link them (they could belong to real people)
+  const off = a.demo
+  const items = [
+    i.phone && ['wa', MessageCircle, 'WhatsApp', `https://wa.me/962${i.phone}`],
+    i.phone && ['tel', Phone, L('اتصال', 'Call'), `tel:+962${i.phone}`],
+    i.email && ['mail', Mail, L('بريد', 'Email'), `mailto:${i.email}?subject=${encodeURIComponent('Nomu South · ' + a.ref)}`],
+  ].filter(Boolean)
+  return (
+    <div className="d-contact">
+      <div className="d-contact-info">
+        {i.phone && <span dir="ltr"><Phone size={13} /> +962 {i.phone}</span>}
+        {i.email && <span dir="ltr"><Mail size={13} /> {i.email}</span>}
+      </div>
+      <div className="d-contact-btns">
+        {items.map(([k, I, t, href]) => off
+          ? <span key={k} className="cbtn off" title={L('بيانات توضيحية', 'Example data')}><I size={15} /> {t}</span>
+          : <a key={k} className="cbtn" href={href} target="_blank" rel="noreferrer"><I size={15} /> {t}</a>)}
+      </div>
+    </div>
+  )
+}
+
+function QuizAnswers({ a }) {
+  const { L } = useApp()
+  const ans = a.quiz?.answers || []
+  if (!ans.some(x => x != null)) return <p className="dash-muted small">{L('اختار المسار مباشرة دون الأسئلة.', 'Chose the pathway directly, without the quiz.')}</p>
+  return (
+    <ol className="d-quiz">
+      {QUIZ.map((q, n) => ans[n] != null && (
+        <li key={n}><small>{L(q.ar, q.en)}</small><b><Icon name={q.opts[ans[n]].icon} size={14} /> {L(q.opts[ans[n]].ar, q.opts[ans[n]].en)}</b></li>
+      ))}
+    </ol>
+  )
+}
+
+function InterviewBox({ a, refresh }) {
+  const { L } = useApp()
+  const [edit, setEdit] = useState(false)
+  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10)
+  const [f, setF] = useState(a.interview || { date: tomorrow, time: '10:00', mode: 'online', place: '' })
+  const iv = a.interview
+  if (iv && !edit) return (
+    <div className="d-iv">
+      <span className="d-iv-ic">{iv.mode === 'online' ? <Video size={18} /> : <MapPin size={18} />}</span>
+      <div><b dir="ltr">{iv.date} · {iv.time}</b><small>{iv.mode === 'online' ? L('عن بُعد', 'Online') : L('حضوري', 'In person')}{iv.place ? ' · ' + iv.place : ''}</small></div>
+      <span className="grow" />
+      <button className="text-btn" onClick={() => setEdit(true)}>{L('تعديل', 'Edit')}</button>
+      <button className="icon-btn sm" title={L('إلغاء المقابلة', 'Cancel interview')} onClick={() => { saveInterview(a.id, null); refresh() }}><Trash2 size={15} /></button>
+    </div>
+  )
+  if (!edit) return <button className="btn btn-ghost btn-sm" onClick={() => setEdit(true)}><CalendarClock size={15} /> {L('جدولة مقابلة', 'Schedule an interview')}</button>
+  return (
+    <form className="d-iv-form" onSubmit={e => { e.preventDefault(); saveInterview(a.id, f); setEdit(false); refresh() }}>
+      <input type="date" value={f.date} min={new Date().toISOString().slice(0, 10)} onChange={e => setF({ ...f, date: e.target.value })} dir="ltr" required />
+      <input type="time" value={f.time} onChange={e => setF({ ...f, time: e.target.value })} dir="ltr" required />
+      <select value={f.mode} onChange={e => setF({ ...f, mode: e.target.value })}>
+        <option value="online">{L('عن بُعد', 'Online')}</option><option value="inperson">{L('حضوري', 'In person')}</option>
+      </select>
+      <input value={f.place} placeholder={f.mode === 'online' ? L('رابط الاجتماع', 'Meeting link') : L('المكان', 'Location')} onChange={e => setF({ ...f, place: e.target.value })} />
+      <div className="d-iv-actions"><button className="btn btn-primary btn-sm">{L('حفظ', 'Save')}</button><button type="button" className="text-btn" onClick={() => setEdit(false)}>{L('إلغاء', 'Cancel')}</button></div>
+    </form>
+  )
+}
+
+function Notes({ a, refresh }) {
+  const { L } = useApp()
+  const [t, setT] = useState('')
+  return (
+    <div className="d-notes">
+      {a.notes.map((n, k) => (
+        <div key={k} className="d-note"><p>{n.text}</p><small dir="ltr">{n.by} · {n.at.slice(0, 16).replace('T', ' ')}</small></div>
+      ))}
+      <form className="d-note-add" onSubmit={e => { e.preventDefault(); if (!t.trim()) return; addNote(a.id, t.trim()); setT(''); refresh() }}>
+        <input value={t} onChange={e => setT(e.target.value)} placeholder={L('أضف ملاحظة للفريق…', 'Add a note for the team…')} />
+        <button className="icon-btn" disabled={!t.trim()} title={L('إضافة', 'Add')}><Send size={16} /></button>
+      </form>
+    </div>
+  )
+}
+
+function Timeline({ a, cfg }) {
+  const { L } = useApp()
+  const due = new Date(new Date(a.submittedAt).getTime() + cfg.slaDays * 864e5).toISOString().slice(0, 10)
+  const ev = [
+    [a.submittedAt.slice(0, 10), L('قدّم الطلب', 'Applied'), true],
+    [null, L(`تحدّي البداية: ${a.sprint}/7 أيام`, `Starter Sprint: ${a.sprint}/7 days`), a.sprint > 0],
+    ...(a.interview ? [[a.interview.date, L('مقابلة', 'Interview'), a.interview.date <= new Date().toISOString().slice(0, 10)]] : []),
+    ...getLog().filter(e => e.id === a.id && e.type === 'decision').reverse().map(e => [e.at.slice(0, 10), L(`قرار: ${DEC_META[e.detail]?.ar || e.detail}`, `Decision: ${DEC_META[e.detail]?.en || e.detail}`) + ` · ${e.by}`, true]),
+    [due, a.decision ? L('أُبلغ بالنتيجة', 'Result sent') : L('آخر موعد للقرار', 'Decision due'), !!a.decision],
+  ]
+  return (
+    <ol className="d-time">
+      {ev.map(([d, t, done], k) => <li key={k} className={done ? 'done' : ''}><i /><span>{t}</span>{d && <small dir="ltr">{d}</small>}</li>)}
+    </ol>
+  )
+}
+
 // ---------- Drawer ----------
-function Drawer({ a, onClose, onDecide }) {
-  const { L, pw } = useApp()
+function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
+  const { L, pw, isAr } = useApp()
   const [note, setNote] = useState(a.decision?.note || '')
+  const idx = order.indexOf(a.id)
+  const prev = idx > 0 ? order[idx - 1] : null, next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null
+  useEffect(() => {
+    const k = e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowDown' || e.key === 'j') next && onNav(next)
+      if (e.key === 'ArrowUp' || e.key === 'k') prev && onNav(prev)
+    }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [prev, next, onNav, onClose])
   const p = a.s.parts
   const rubric = [
     [L('الالتزام', 'Commitment'), p.commitment, 30, L(`${a.sprint} من 7 أيام في تحدّي البداية`, `${a.sprint} of 7 Starter Sprint days`)],
@@ -273,9 +521,17 @@ function Drawer({ a, onClose, onDecide }) {
             <h2>{L(a.info.nameAr, a.info.nameEn)}</h2>
             <small dir="ltr">{a.ref} · {a.info.nid}</small>
           </div>
-          <button className="icon-btn" onClick={onClose}><X size={18} /></button>
+          <div className="drawer-nav">
+            {order.length > 1 && <>
+              <button className="icon-btn" disabled={!prev} onClick={() => onNav(prev)} title={L('السابق (↑)', 'Previous (↑)')}>{isAr ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button>
+              <small dir="ltr">{idx + 1}/{order.length}</small>
+              <button className="icon-btn" disabled={!next} onClick={() => onNav(next)} title={L('التالي (↓)', 'Next (↓)')}>{isAr ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}</button>
+            </>}
+            <button className="icon-btn" onClick={onClose}><X size={18} /></button>
+          </div>
         </div>
         <div className="drawer-body">
+          <Contact a={a} />
           <div className="d-score">
             <div className={`d-ring ${a.s.total >= 68 ? 'hi' : a.s.total >= 52 ? 'mid' : 'lo'}`} style={{ '--p': a.s.total }}><b>{a.s.total}</b><small>/100</small></div>
             <div>
@@ -309,6 +565,18 @@ function Drawer({ a, onClose, onDecide }) {
           <h4>{L('السيرة الذاتية والحسابات', 'CV and profiles')}</h4>
           <Docs a={a} />
 
+          <h4>{L('إجابات أسئلة الاهتمام', 'Interest quiz answers')}</h4>
+          <QuizAnswers a={a} />
+
+          <h4>{L('المقابلة', 'Interview')}</h4>
+          <InterviewBox a={a} refresh={refresh} />
+
+          <h4>{L('ملاحظات الفريق', 'Team notes')} <small className="dash-muted">{L('داخلية — لا يراها المتقدم', 'internal — never shown to the applicant')}</small></h4>
+          <Notes a={a} refresh={refresh} />
+
+          <h4>{L('الخط الزمني', 'Timeline')}</h4>
+          <Timeline a={a} cfg={cfg} />
+
           <h4>{L('البيانات', 'Details')}</h4>
           <dl className="kv">
             <div><dt>{L('الجامعة', 'University')}</dt><dd>{uniName(a.info.uni, L)}</dd></div>
@@ -318,7 +586,6 @@ function Drawer({ a, onClose, onDecide }) {
             <div><dt>{L('رمز السفير', 'Ambassador')}</dt><dd dir="ltr">{a.info.referral || '—'}</dd></div>
             <div><dt>{L('تاريخ التقديم', 'Applied')}</dt><dd dir="ltr">{a.submittedAt.slice(0, 10)}</dd></div>
           </dl>
-          {a.info.phone && <a className="btn btn-ghost btn-sm" href={`https://wa.me/962${a.info.phone}`} target="_blank" rel="noreferrer"><Phone size={15} /> WhatsApp</a>}
         </div>
 
         <div className="drawer-foot">
