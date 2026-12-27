@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import {
-  ArrowLeft, ArrowRight, Check, Clock, GraduationCap, Users, Sparkles, Timer, Compass, Rocket, Briefcase,
-  UserRound, ClipboardCheck, ChevronDown, ShieldCheck, Smartphone, Award,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck } from 'lucide-react'
 import Header, { Pixels } from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
+import Icon from '../icons.jsx'
 import { useApp, AREAS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
+
+const base = import.meta.env.BASE_URL
+const img = f => `${base}nomu/${f}`
+const AREA_IMG = { biz: 'area-business.png', comp: 'area-computing.png', eng: 'area-engineering.png' }
+// display order as on htux.org
+const ORDER = ['freelance', 'data', 'python', 'fullstack', 'prog', 'clinical', 'elec', 'matlab', 'robotix', 'proto']
 
 const reveal = {
   initial: { opacity: 0, y: 24 },
@@ -16,6 +20,10 @@ const reveal = {
   viewport: { once: true, margin: '-60px' },
   transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
 }
+const delay = i => ({ ...reveal, transition: { ...reveal.transition, delay: i * 0.07 } })
+
+// Masked PNG icon from htux.org — recolours with the theme
+const MaskIcon = ({ src, className = '' }) => <span className={`mask-ic ${className}`} style={{ WebkitMaskImage: `url(${src})`, maskImage: `url(${src})` }} aria-hidden />
 
 export default function Landing() {
   const { L, S, isAr } = useApp()
@@ -25,141 +33,168 @@ export default function Landing() {
   const [showBar, setShowBar] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setShowBar(window.scrollY > 560)
+    const onScroll = () => setShowBar(window.scrollY > 640)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   const applyLabel = started ? L('أكمل طلبك', 'Continue application') : L('قدّم الآن', 'Apply now')
-  const keys = Object.keys(PATHWAYS).filter(k => filter === 'all' || PATHWAYS[k].area === filter)
+  const keys = ORDER.filter(k => filter === 'all' || PATHWAYS[k].area === filter)
+
+  const stages = [
+    ['growth-path.png', L('مسار نمو', 'Nomu Track'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات — لكل المشاركين.', 'Job-search skills, CV and interviews — for every learner.')],
+    ['tech-path.png', L('المسار التقني', 'Technical Track'), L('مسار تقني واحد من المسارات العشرة المجانية على HTUx.org.', 'One of the 10 free technical pathways on HTUx.org.')],
+    ['outcomes.png', L('مخرجات مهنية ايجابية', 'Positive Career Outcomes'), L('وظيفة، تدريب، عمل حر أو ترقية تعزز فرصك في سوق العمل.', 'A job, internship, freelance work or promotion.')],
+  ]
+  const joinSteps = [
+    L('إنشاء حساب على منصة HTUX.org', 'Create an account on HTUX.org'),
+    L('تفعيل الحساب من خلال الرابط المرسل على البريد الالكتروني', 'Activate your account from the link sent to your email'),
+    L('التسجيل في مسار نمو', 'Register in the Nomu Track'),
+    L('استكمال متطلبات نمو ابدأ', 'Complete the Nomu Start requirements'),
+    L('بدء رحلتك التعلمية بالمسار التقني', 'Start your learning journey in the technical pathway'),
+  ]
+  const reqs = [
+    ['req-1.png', L('تعبئة الاستبيان الأولي', 'Fill in the initial survey'), L('عليك تعبئة الاستبيان بمعلوماتك الشخصية', 'Complete the survey with your personal information')],
+    ['req-2.png', L('تقديم امتحان اللغة الإنجليزية', 'Take the English test'), L('علامة النجاح ليست من معايير القبول', 'The pass mark is not an admission criterion')],
+    ['req-3.png', L('تسجيل فيديو تعريفي مهني', 'Record a professional intro video'), L('قم بتسجيل فيديو مدته دقيقة واحدة تقدم فيه نفسك وتشرح سبب اختيارك للمسار التقني مع إبراز مهاراتك', 'Record a one-minute video introducing yourself, why you chose the pathway, and your skills')],
+    ['req-4.png', L('كتابة خطاب نوايا مفصل', 'Write a detailed statement of intent'), L('اكتب خطاباً يشرح سبب اهتمامك بالمسار التقني المختار', 'Explain why you are interested in your chosen pathway')],
+    ['req-5.png', L('اختيار المسار التقني', 'Choose your technical pathway'), L('عليك اختيار مسار تقني واحد من المسارات العشرة المجانية المتاحة', 'Choose one of the 10 free technical pathways')],
+  ]
 
   return (
     <>
       <Header cta />
 
       {/* ---------- Hero ---------- */}
-      <section className="hero">
-        <div className="hero-bg" aria-hidden><span className="blob b1" /><span className="blob b2" /><Pixels n={12} className="hero-px" /></div>
-        <div className="wrap hero-grid">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <span className="badge"><Sparkles size={14} /> {L('مجاني بالكامل · لطلبة وخريجي جامعات الجنوب', 'Fully funded · for southern university students & graduates')}</span>
-            <h1 className="hero-title">
-              {L('مهاراتك اليوم،', 'Your skills today,')}<br />
-              <span className="grad-text">{L('فرصتك غداً', 'your chance tomorrow')}</span>
-            </h1>
-            <p className="hero-lead">
-              {L('مسارات تقنية مسرّعة من HTUx بدعم من مؤسسة عبدالله الغرير. قدّم خلال 15 دقيقة من هاتفك، وأجب عن 8 أسئلة قصيرة لنقترح عليك المسار الذي يناسب اهتماماتك.',
-                'Accelerated tech pathways from HTUx, funded by the Abdulla Al Ghurair Foundation. Apply in 15 minutes from your phone and answer 8 short questions — we’ll suggest the pathway that fits you.')}
-            </p>
+      <section className="hero2">
+        <div className="hero2-bg" aria-hidden><span className="glow g1" /><span className="glow g2" /><span className="dots" /></div>
+        <div className="wrap hero2-grid">
+          <motion.div className="hero2-text" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <span className="journey-node" aria-hidden><ScanLine size={22} /></span>
+            <span className="journey-line" aria-hidden />
+            <img src={`${base}nomu-title.png`} alt={L('نمو الغرير', 'Nomu AlGhurair')} className="hero2-nomu" />
+            <h1 className="hero2-title">{L('مهاراتك اليوم،', 'Your skills today,')}<br /><span>{L('فرصتك غداً', 'your chance tomorrow')}</span></h1>
+            <p className="hero2-sub">{L('٤ آلاف فرصة مجانية على منصة HTUX.ORG — مسارات تقنية مسرّعة لا تتجاوز ستة أشهر.', '4,000 free places on HTUX.ORG — accelerated tech pathways of no more than six months.')}</p>
             <div className="hero-ctas">
               <Link to="/apply/1" className="btn btn-primary btn-lg">{applyLabel} <Arrow size={20} /></Link>
-              <a href="#pathways" onClick={e => { e.preventDefault(); document.getElementById('pathways').scrollIntoView({ behavior: 'smooth' }) }} className="btn btn-ghost btn-lg">
-                {L('تصفّح المسارات', 'Browse pathways')}
+              <a href="#pathways" onClick={e => { e.preventDefault(); document.getElementById('pathways').scrollIntoView({ behavior: 'smooth' }) }} className="btn btn-outline-light btn-lg">
+                {L('المسارات المتاحة', 'Available pathways')}
               </a>
             </div>
-            <ul className="hero-ticks">
-              <li><Check size={16} /> {L('بدون رسوم', 'No fees')}</li>
-              <li><Check size={16} /> {L('شهادة إتمام', 'Certificate')}</li>
-              <li><Check size={16} /> {L('عبر الهاتف', 'Phone-first')}</li>
-            </ul>
           </motion.div>
-
-          <motion.div className="hero-visual" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.15 }}>
-            <PhoneMock />
+          <motion.div className="hero2-art" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.15 }}>
+            <div className="art-disc"><img src={img('students.jpg')} alt={L('طلبة HTUx', 'HTUx students')} /></div>
             <motion.div className="float-card fc-1" animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity }}>
-              <span className="fc-ic"><Users size={18} /></span>
-              <div><b>350</b><small>{L('مقعداً لكل جامعة', 'seats per university')}</small></div>
+              <span className="fc-ic"><Compass size={18} /></span>
+              <div><b>10</b><small>{L('مسارات مجانية', 'free pathways')}</small></div>
             </motion.div>
             <motion.div className="float-card fc-2" animate={{ y: [0, 8, 0] }} transition={{ duration: 5, repeat: Infinity }}>
-              <span className="fc-ic alt"><Timer size={18} /></span>
-              <div><b>{L('10 أيام', '10 days')}</b><small>{L('حتى القرار', 'to a decision')}</small></div>
+              <span className="fc-ic alt"><ScanLine size={18} /></span>
+              <div><b>{L('امسح هويتك', 'Scan your ID')}</b><small>{L('ونعبّي عنك', 'we fill it in')}</small></div>
             </motion.div>
           </motion.div>
         </div>
       </section>
 
-      {/* ---------- Stats ---------- */}
-      <section className="wrap">
-        <motion.div className="stats" {...reveal}>
-          {[
-            [<Compass key="i" />, '10', L('مسارات تقنية مجانية', 'free tech pathways')],
-            [<Clock key="i" />, L('≤ 6', '≤ 6'), L('أشهر تدريب مسرّع', 'months, accelerated')],
-            [<GraduationCap key="i" />, '3', L('جامعات شريكة في الجنوب', 'partner universities')],
-            [<Award key="i" />, '50%', L('من المقاعد للنساء', 'of seats for women')],
-          ].map(([ic, n, l], i) => (
-            <div className="stat" key={i}><span className="stat-ic">{ic}</span><div><b>{n}</b><span>{l}</span></div></div>
-          ))}
-        </motion.div>
+      {/* ---------- Story (htux.org intro) ---------- */}
+      <section className="story">
+        <div className="wrap story-grid">
+          <motion.h2 className="story-title" {...reveal}>{L('جيلٌ يمتلك مهارات المستقبل', 'A generation with future-ready skills')}</motion.h2>
+          <motion.div {...delay(1)}>
+            <span className="ring-label">{L('عن المبادرة', 'About the initiative')}</span>
+            <p className="story-lead">{L('إذا كنت طالبًا في السنة الأخيرة من دراستك الجامعية أو خريجًا وتبحث عن فرصة لتطوير مهاراتك المهنية في مجالات الهندسة وتكنولوجيا المعلومات والأعمال، هذه المبادرة صُممت خصيصًا لك.',
+              'If you are a final-year university student or a graduate looking to grow your professional skills in engineering, IT or business, this initiative was designed for you.')}</p>
+            <p className="story-text">
+              {isAr ? <>تهدف هذه المبادرة إلى توفير <mark>٤ آلاف فرصة مجانية</mark> لتطوير مهارات الشباب والشابات من خريجي الجامعات الأردنية أو طلبة السنة الأخيرة، من خلال مسارات تعليمية مسرعة لا تتجاوز مدتها ستة أشهر، عبر منصة التعلم الرقمي <b>HTUX.org</b>. تشمل المبادرة تدريبًا تقنيًا متكاملاً ودعمًا لتطوير مهارات البحث عن عمل، لتحقيق <b>مخرجات مهنية إيجابية</b> تعزز من فرصك في سوق العمل.</>
+                : <>The initiative offers <mark>4,000 free places</mark> for young graduates of Jordanian universities and final-year students, through accelerated pathways of no more than six months on the <b>HTUX.org</b> digital learning platform — complete technical training plus job-search support, for <b>positive career outcomes</b>.</>}
+            </p>
+            <ul className="hero-ticks">
+              <li><Check size={16} /> {L('مجاني بالكامل', 'Fully free')}</li>
+              <li><Check size={16} /> {L('حتى 6 أشهر', 'Up to 6 months')}</li>
+              <li><Check size={16} /> {L('شهادة إتمام', 'Certificate')}</li>
+            </ul>
+            <Link to="/apply/1" className="btn btn-primary btn-lg">{applyLabel} <Arrow size={20} /></Link>
+          </motion.div>
+        </div>
       </section>
 
-      {/* ---------- Initiative stages ---------- */}
+      {/* ---------- مراحل المبادرة ---------- */}
       <section className="section">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('مراحل المبادرة', 'The journey')}</span>
-            <h2>{L('من أول درس إلى أول وظيفة', 'From your first lesson to your first job')}</h2>
+            <span className="eyebrow">{L('رحلتك', 'Your journey')}</span>
+            <h2>{L('مراحل المبادرة', 'Initiative stages')}</h2>
           </motion.div>
           <div className="stages">
-            {[
-              [<Compass key="i" />, L('مسار نمو', 'Nomu Forward'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات — لكل المشاركين.', 'Job-search skills, CV and interviews — for every learner.')],
-              [<Rocket key="i" />, L('المسار التقني', 'Technical pathway'), L('أحد المسارات العشرة على HTUx.org: تعلّم وحدك، وتفاعل مع فريقك.', 'One of the 10 pathways on HTUx.org: study alone, play together.')],
-              [<Briefcase key="i" />, L('مخرجات مهنية إيجابية', 'Positive career outcomes'), L('وظيفة، أو تدريب مدفوع، أو عمل حر، أو ترقية خلال 6 أشهر من التخرج.', 'A job, paid internship, freelance work or promotion within 6 months.')],
-            ].map(([ic, t, d], i) => (
-              <motion.div className="stage" key={i} {...reveal} transition={{ ...reveal.transition, delay: i * 0.08 }}>
+            {stages.map(([icon, t, d], i) => (
+              <motion.div className="stage" key={i} {...delay(i)}>
                 <span className="stage-n">{String(i + 1).padStart(2, '0')}</span>
-                <span className="stage-ic">{ic}</span>
+                <span className="stage-ic"><MaskIcon src={img(icon)} /></span>
                 <h3>{t}</h3>
                 <p>{d}</p>
+                {i < 2 && <span className="stage-arrow" aria-hidden><Arrow size={18} /></span>}
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ---------- How to apply ---------- */}
+      {/* ---------- خطوات الإلتحاق ---------- */}
       <section className="section tinted">
+        <div className="wrap join">
+          <motion.div className="join-head" {...reveal}>
+            <span className="eyebrow">{L('كيف تلتحق', 'How to join')}</span>
+            <h2>{L('خطوات الإلتحاق', 'Steps to join')}</h2>
+            <p>{L('قدّم طلبك هنا في 3 خطوات قصيرة: امسح هويتك، اكتشف مسارك، ثم راجع وأرسل.', 'Apply here in 3 short steps: scan your ID, find your pathway, then review and submit.')}</p>
+            <div className="join-mini">
+              <span><ScanLine size={16} /> {L('بياناتك', 'Details')}</span>
+              <span><Compass size={16} /> {L('مسارك', 'Pathway')}</span>
+              <span><ClipboardCheck size={16} /> {L('المراجعة', 'Review')}</span>
+            </div>
+            <Link to="/apply/1" className="btn btn-primary">{applyLabel} <Arrow size={18} /></Link>
+          </motion.div>
+          <ol className="join-steps">
+            {joinSteps.map((t, i) => (
+              <motion.li key={i} {...delay(i)}>
+                <span className="js-n">{i + 1}</span>
+                <span className="js-t">{t}</span>
+              </motion.li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ---------- متطلبات نمو ابدأ ---------- */}
+      <section className="section">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('رحلة التقديم', 'How to apply')}</span>
-            <h2>{L('ثلاث خطوات، 15 دقيقة', 'Three steps, 15 minutes')}</h2>
-            <p>{L('يُحفظ تقدّمك تلقائياً، فيمكنك الإكمال لاحقاً من نفس الجهاز.', 'Your progress saves automatically, so you can finish later on the same device.')}</p>
+            <span className="eyebrow">{L('نمو ابدأ', 'Nomu Start')}</span>
+            <h2>{L('متطلبات نمو ابدأ', 'Nomu Start requirements')}</h2>
           </motion.div>
-          <div className="howto">
-            {[
-              [<UserRound key="i" />, L('بياناتك', 'Your details'), L('الاسم، الرقم الوطني، الجامعة، التخصص ورقم الواتساب.', 'Name, national ID, university, major and WhatsApp.'), L('5 دقائق', '5 min')],
-              [<Compass key="i" />, L('اكتشف مسارك', 'Find your pathway'), L('8 أسئلة ممتعة عن اهتماماتك — نقترح المسار الأنسب، والقرار لك.', '8 fun questions about what you enjoy — we suggest, you decide.'), L('3 دقائق', '3 min')],
-              [<ClipboardCheck key="i" />, L('راجع وأرسل', 'Review & submit'), L('تأكّد من بياناتك، وافق على الشروط، وأرسل.', 'Check your details, agree to the terms, submit.'), L('2 دقيقة', '2 min')],
-            ].map(([ic, t, d, time], i) => (
-              <motion.div className="how" key={i} {...reveal} transition={{ ...reveal.transition, delay: i * 0.08 }}>
-                <div className="how-top"><span className="how-ic">{ic}</span><span className="how-time"><Clock size={13} /> {time}</span></div>
-                <span className="how-step">{L(`الخطوة ${i + 1}`, `Step ${i + 1}`)}</span>
+          <div className="reqs">
+            {reqs.map(([icon, t, d], i) => (
+              <motion.div className="req" key={i} {...delay(i)}>
+                <span className="req-ic"><MaskIcon src={img(icon)} /></span>
                 <h3>{t}</h3>
                 <p>{d}</p>
               </motion.div>
             ))}
           </div>
-          <motion.div className="after-row" {...reveal}>
-            <span className="after-label">{L('بعد التقديم', 'After you apply')}</span>
-            <span className="after-chip"><b>1–7</b> {L('تحدّي البداية · 20 دقيقة يومياً', 'Starter Sprint · 20 min a day')}</span>
-            <span className="after-chip"><b>8–9</b> {L('مراجعة فريق الاختيار', 'Selection team review')}</span>
-            <span className="after-chip"><b>10</b> {L('النتيجة', 'Your result')}</span>
-          </motion.div>
         </div>
       </section>
 
-      {/* ---------- Pathways ---------- */}
-      <section className="section" id="pathways">
+      {/* ---------- المسارات المتاحة ---------- */}
+      <section className="section tinted" id="pathways">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('المسارات', 'Pathways')}</span>
-            <h2>{L('10 مسارات تقنية مجانية', '10 free tech pathways')}</h2>
-            <p>{L('مع «مسار نمو» للجاهزية المهنية لكل المشاركين.', 'Plus Nomu Forward career readiness for everyone.')}</p>
+            <span className="eyebrow">{L('10 مسارات مجانية', '10 free pathways')}</span>
+            <h2>{L('المسارات المتاحة', 'Available pathways')}</h2>
           </motion.div>
           <div className="filters" role="tablist">
             {[['all', L('الكل', 'All')], ...Object.entries(AREAS).map(([k, v]) => [k, L(v[0], v[1])])].map(([k, label]) => (
               <button key={k} role="tab" aria-selected={filter === k} className={`filter ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>
-                {label}<span>{k === 'all' ? 10 : Object.values(PATHWAYS).filter(p => p.area === k).length}</span>
+                {label}<span>{k === 'all' ? 10 : ORDER.filter(p => PATHWAYS[p].area === k).length}</span>
               </button>
             ))}
           </div>
@@ -169,53 +204,40 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ---------- Eligibility + selection ---------- */}
-      <section className="section tinted">
+      {/* ---------- Eligibility + seats ---------- */}
+      <section className="section">
         <div className="wrap two">
           <motion.div className="panel" {...reveal}>
             <span className="panel-ic"><ShieldCheck /></span>
             <h3>{L('من يمكنه التقديم؟', 'Who can apply?')}</h3>
             <ul className="ticks">
               <li>{L('أردني/ة الجنسية، من 18 إلى 35 سنة', 'Jordanian, aged 18 to 35')}</li>
-              <li>{L('طالب/ة سنة أخيرة أو خريج/ة حديث/ة', 'Final-year student or fresh graduate')}</li>
-              <li>{L('من جامعة الحسين بن طلال أو الطفيلة التقنية أو مؤتة، أو بالقرب منها', 'At or near AHU, TTU or Mu’tah')}</li>
+              <li>{L('طالب/ة سنة أخيرة أو خريج/ة من الجامعات الأردنية', 'Final-year student or graduate of a Jordanian university')}</li>
               <li>{L('طلب واحد لكل رقم وطني', 'One application per national ID')}</li>
-              <li>{L('20 دقيقة يومياً خلال تحدّي البداية', '20 minutes a day during the Starter Sprint')}</li>
             </ul>
             <div className="seats">
               {UNIVERSITIES.filter(u => u.id !== 'other').map(u => (
-                <div className="seat" key={u.id}><b>350</b><span>{u[S.lang]}</span></div>
+                <div className="seat" key={u.id}><b>350</b><span>{u[S.lang].replace(/ \(.*\)$/, '')}</span></div>
               ))}
             </div>
           </motion.div>
-          <motion.div className="panel" {...reveal} transition={{ ...reveal.transition, delay: 0.08 }}>
+          <motion.div className="panel" {...delay(1)}>
             <span className="panel-ic"><Sparkles /></span>
-            <h3>{L('معايير الاختيار — بشفافية', 'Selection criteria — in the open')}</h3>
-            <div className="rubric">
-              {[
-                [L('الالتزام', 'Commitment'), 30, L('أيام تحدّي البداية والمهام', 'Starter Sprint days and tasks')],
-                [L('الدافعية', 'Motivation'), 25, L('وضوح رسالتك', 'Clarity of your motivation')],
-                [L('ملاءمة المسار', 'Pathway fit'), 20, L('إجاباتك وتخصصك ومهاراتك', 'Answers, major and skills')],
-                [L('الحاجة المهنية', 'Career need'), 15, L('وضعك الوظيفي الحالي', 'Current work status')],
-                [L('أولويات البرنامج', 'Programme priorities'), 10, L('النساء وسكان الكرك والطفيلة ومعان', 'Women; Karak, Tafilah, Ma’an')],
-              ].map(([n, p, d], i) => (
-                <div className="rub" key={i}>
-                  <div className="rub-row"><b>{n}</b><span>{p}%</span></div>
-                  <div className="rub-bar"><motion.i initial={{ width: 0 }} whileInView={{ width: `${p * 3.33}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay: i * 0.08 }} /></div>
-                  <small>{d}</small>
-                </div>
-              ))}
-            </div>
-            <p className="muted small">{L('يساعد الذكاء الاصطناعي في المراجعة، ويتخذ فريق الاختيار كل قرار.', 'AI assists the review; the selection team makes every decision.')}</p>
+            <h3>{L('أسئلة شائعة', 'Common questions')}</h3>
+            <Faq />
           </motion.div>
         </div>
       </section>
 
-      {/* ---------- FAQ ---------- */}
-      <section className="section">
-        <div className="wrap narrow">
-          <motion.div className="sec-head" {...reveal}><span className="eyebrow">FAQ</span><h2>{L('أسئلة شائعة', 'Common questions')}</h2></motion.div>
-          <Faq />
+      {/* ---------- الشركاء ---------- */}
+      <section className="section partners-sec">
+        <div className="wrap">
+          <motion.div className="sec-head" {...reveal}><h2>{L('الشركاء', 'Partners')}</h2></motion.div>
+          <motion.div className="partners" {...reveal}>
+            <img src={img('ghorair.jpg')} alt={L('مؤسسة عبدالله الغرير', 'Abdulla Al Ghurair Foundation')} />
+            <img src={img('prince.jpg')} alt={L('مؤسسة ولي العهد', 'Crown Prince Foundation')} />
+            <img src={`${base}htux-logo.png`} alt="HTUx" className="p-htux" />
+          </motion.div>
         </div>
       </section>
 
@@ -225,7 +247,7 @@ export default function Landing() {
           <Pixels n={9} className="cta-px" />
           <div>
             <h2>{L('جاهز تبدأ رحلتك مع نمو؟', 'Ready to start your Nomu journey?')}</h2>
-            <p>{L('15 دقيقة تفصلك عن مقعدك — المقاعد محدودة.', '15 minutes between you and your seat — seats are limited.')}</p>
+            <p>{L('امسح هويتك، أجب عن 8 أسئلة، واختر مسارك — المقاعد محدودة.', 'Scan your ID, answer 8 questions, pick your pathway — seats are limited.')}</p>
           </div>
           <Link to="/apply/1" className="btn btn-white btn-lg">{applyLabel} <Arrow size={20} /></Link>
         </motion.div>
@@ -234,7 +256,7 @@ export default function Landing() {
       <Footer />
 
       <div className={`mobile-bar ${showBar ? 'show' : ''}`}>
-        <div><b>{L('350 مقعداً لكل جامعة', '350 seats per university')}</b><small>{L('15 دقيقة للتقديم', '15 minutes to apply')}</small></div>
+        <div><b>{L('٤ آلاف فرصة مجانية', '4,000 free places')}</b><small>{L('قدّم خلال دقائق', 'Apply in minutes')}</small></div>
         <Link to="/apply/1" className="btn btn-primary">{applyLabel}</Link>
       </div>
     </>
@@ -245,11 +267,17 @@ function PathCard({ k }) {
   const { pw, L } = useApp()
   const p = PATHWAYS[k]
   return (
-    <motion.article layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="path">
-      <div className="path-top"><span className="path-ic">{p.icon}</span><span className="tag">{L(...AREAS[p.area])}</span></div>
-      <h4>{pw(k).name}</h4>
-      <p>{pw(k).desc}</p>
-      <div className="path-jobs">{pw(k).jobs.slice(0, 2).map(j => <span key={j}>{j}</span>)}</div>
+    <motion.article layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className={`path area-${p.area}`}>
+      <div className="path-cover" style={{ backgroundImage: `url(${img(AREA_IMG[p.area])})` }}>
+        <span className="path-area">{L(...AREAS[p.area])}</span>
+        <h4>{pw(k).name}</h4>
+        <span className="path-free">{L('مجاني', 'FREE')}</span>
+      </div>
+      <div className="path-body">
+        <span className="path-ic"><Icon name={p.icon} size={22} /></span>
+        <p>{pw(k).desc}</p>
+        <div className="path-jobs">{pw(k).jobs.slice(0, 2).map(j => <span key={j}>{j}</span>)}</div>
+      </div>
     </motion.article>
   )
 }
@@ -258,42 +286,19 @@ function Faq() {
   const { L } = useApp()
   const [open, setOpen] = useState(0)
   const items = [
-    [L('هل البرنامج مجاني فعلاً؟', 'Is it really free?'), L('نعم. المقعد ممول بالكامل من مؤسسة عبدالله الغرير، ولا توجد أي رسوم.', 'Yes. Your seat is fully funded by the Abdulla Al Ghurair Foundation; there are no fees.')],
-    [L('هل يجب أن يكون المسار من تخصصي؟', 'Must the pathway match my major?'), L('لا. أسئلة الاهتمامات تقترح مساراً يناسبك، ويمكنك دائماً اختيار مسار آخر.', 'No. The interest questions suggest a pathway, and you can always choose another.')],
-    [L('أنا موظف، هل يمكنني التقديم؟', 'I already work — can I apply?'), L('نعم. العمل لا يستبعد أحداً؛ هو فقط جزء من تقييم الحاجة المهنية.', 'Yes. Being employed never disqualifies you; it only shapes the career-need score.')],
-    [L('كيف يتم الاختيار؟', 'How are people selected?'), L('يساعد الذكاء الاصطناعي في ترتيب الطلبات وفق معايير واحدة للجميع، ويتخذ فريق الاختيار كل قرار. لا يرى الذكاء الاصطناعي الجنس أو اسم العائلة أو الصور.', 'AI helps rank applications against one rubric, and the selection team makes every decision. The AI never sees gender, family name or photos.')],
-    [L('متى أعرف النتيجة؟', 'When will I hear back?'), L('خلال 10 أيام: 7 أيام لتحدّي البداية، ثم المراجعة والقرار عبر HTUx.org والواتساب.', 'Within 10 days: a 7-day Starter Sprint, then review and a decision on HTUx.org and WhatsApp.')],
+    [L('هل البرنامج مجاني فعلاً؟', 'Is it really free?'), L('نعم. المقعد ممول بالكامل من مؤسسة عبدالله الغرير، ولا توجد أي رسوم.', 'Yes. Your seat is fully funded by the Abdulla Al Ghurair Foundation.')],
+    [L('هل علامة امتحان الإنجليزي تؤثر على القبول؟', 'Does the English test score affect admission?'), L('لا. علامة النجاح ليست من معايير القبول.', 'No. The pass mark is not an admission criterion.')],
+    [L('هل يجب أن يكون المسار من تخصصي؟', 'Must the pathway match my major?'), L('لا. أسئلة الاهتمامات تقترح مساراً يناسبك، ويمكنك اختيار أي مسار آخر.', 'No. The questions suggest a pathway; you can choose any other.')],
+    [L('هل صورة هويتي آمنة؟', 'Is my ID photo safe?'), L('نعم. تُقرأ الهوية على جهازك ولا تُرفع الصورة إلى أي خادم.', 'Yes. Your ID is read on your device and the photo is never uploaded.')],
   ]
   return (
     <div className="faq">
       {items.map(([q, a], i) => (
         <div className={`faq-item ${open === i ? 'open' : ''}`} key={i}>
-          <button className="faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
-            {q}<ChevronDown size={20} />
-          </button>
+          <button className="faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>{q}<ChevronDown size={20} /></button>
           <div className="faq-a"><div><p>{a}</p></div></div>
         </div>
       ))}
-    </div>
-  )
-}
-
-function PhoneMock() {
-  const { L, pw } = useApp()
-  return (
-    <div className="phone" aria-hidden>
-      <div className="phone-notch" />
-      <div className="phone-screen">
-        <div className="pm-head"><span className="pm-dot" /><span>{L('نتيجتك جاهزة 🎉', 'Your result 🎉')}</span></div>
-        <div className="pm-card">
-          <span className="pm-pct">{L('توافق 92%', '92% match')}</span>
-          <b>📊 {pw('data').name}</b>
-          <div className="pm-jobs">{pw('data').jobs.slice(0, 2).map(j => <span key={j}>{j}</span>)}</div>
-        </div>
-        <div className="pm-row"><span>🌐</span><b>{pw('fullstack').name}</b><em>78%</em></div>
-        <div className="pm-row"><span>🐍</span><b>{pw('python').name}</b><em>71%</em></div>
-        <div className="pm-btn">{L('تابع بهذا المسار', 'Continue with this pathway')}</div>
-      </div>
     </div>
   )
 }

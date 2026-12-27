@@ -1,10 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, RotateCcw, SkipForward, ChevronDown, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, RotateCcw, SkipForward, ChevronDown, Check, Briefcase, Sparkles as Sparkle } from 'lucide-react'
 import { useState } from 'react'
 import { useApp, rankPathways, AREAS } from '../store.jsx'
 import { PATHWAYS, QUIZ } from '../data.js'
 import { ActionBar } from './Apply.jsx'
+import Icon from '../icons.jsx'
+
+const base = import.meta.env.BASE_URL
+const AREA_IMG = { biz: 'area-business', comp: 'area-computing', eng: 'area-engineering' }
 
 export default function StepPathway() {
   const { S } = useApp()
@@ -49,7 +53,7 @@ function Quiz() {
           <div className="quiz-opts">
             {q.opts.map((o, j) => (
               <motion.button key={j} whileTap={{ scale: 0.97 }} className={`quiz-opt ${S.answers[qi] === j ? 'on' : ''}`} onClick={() => pick(j)}>
-                <span className="qo-em">{o.icon}</span>
+                <span className="qo-em"><Icon name={o.icon} size={26} /></span>
                 <span className="qo-t">{o[S.lang]}</span>
                 <span className="qo-check"><Check size={14} strokeWidth={3} /></span>
               </motion.button>
@@ -100,19 +104,23 @@ function Result() {
             <p>{L('بناءً على اهتماماتك وتخصصك. هو اقتراح فقط — اختر ما يناسبك.', 'Based on your interests and major. Only a suggestion — choose what suits you.')}</p>
           </div>
 
-          <motion.div className="match" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5 }}>
-            <div className="match-head">
-              <div>
-                <span className="match-label">{L('الأنسب لك', 'Best match')}</span>
-                <h2><span>{PATHWAYS[top.k].icon}</span> {pw(top.k).name}</h2>
+          <motion.div className={`match area-${PATHWAYS[top.k].area}`} initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5 }}>
+            <div className="match-cover" style={{ backgroundImage: `url(${base}nomu/${AREA_IMG[PATHWAYS[top.k].area]}.png)` }}>
+              <span className="match-icon"><Icon name={PATHWAYS[top.k].icon} size={30} /></span>
+              <div className="match-cover-text">
+                <span className="match-label"><Sparkle size={13} /> {L('الأنسب لك', 'Best match')}</span>
+                <span className="match-area">{L(...AREAS[PATHWAYS[top.k].area])} · {L('مجاني', 'Free')}</span>
               </div>
               <Ring pct={top.pct} />
             </div>
-            <p>{pw(top.k).desc}</p>
-            <div className="match-jobs"><small>{L('وظائف يقودك إليها', 'Jobs it leads to')}</small>{pw(top.k).jobs.map(j => <span key={j}>{j}</span>)}</div>
-            <button className={`match-pick ${chosen === top.k ? 'on' : ''}`} onClick={() => choose(top.k)}>
-              {chosen === top.k ? <><Check size={18} strokeWidth={3} /> {L('تم الاختيار', 'Selected')}</> : L('اختر هذا المسار', 'Choose this pathway')}
-            </button>
+            <div className="match-body">
+              <h2>{pw(top.k).name}</h2>
+              <p>{pw(top.k).desc}</p>
+              <div className="match-jobs"><small>{L('وظائف يقودك إليها', 'Jobs it leads to')}</small>{pw(top.k).jobs.map(j => <span key={j}><Briefcase size={13} /> {j}</span>)}</div>
+              <button className={`match-pick ${chosen === top.k ? 'on' : ''}`} onClick={() => choose(top.k)}>
+                {chosen === top.k ? <><Check size={18} strokeWidth={3} /> {L('تم اختيار هذا المسار', 'Pathway selected')}</> : L('اختر هذا المسار', 'Choose this pathway')}
+              </button>
+            </div>
           </motion.div>
 
           <div className="list-label">{L('خيار ثانٍ', 'Second option')}</div>
@@ -161,7 +169,7 @@ function PathOption({ k, pct, on, onPick }) {
   const { pw } = useApp()
   return (
     <button className={`popt ${on ? 'on' : ''}`} onClick={() => onPick(k)}>
-      <span className="popt-ic">{PATHWAYS[k].icon}</span>
+      <span className={`popt-ic area-${PATHWAYS[k].area}`}><Icon name={PATHWAYS[k].icon} size={22} /></span>
       <span className="popt-t"><b>{pw(k).name}</b><small>{pw(k).jobs.join(' · ')}</small></span>
       {pct != null && <span className="popt-pct">{pct}%</span>}
       <span className="radio" />

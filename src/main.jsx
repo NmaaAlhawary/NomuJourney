@@ -5,6 +5,8 @@ import { AppProvider } from './store.jsx'
 import Landing from './pages/Landing.jsx'
 import Apply from './pages/Apply.jsx'
 import Done from './pages/Done.jsx'
+import Admin from './admin/Admin.jsx'
+import Ambassador from './admin/Ambassador.jsx'
 import './styles.css'
 
 createRoot(document.getElementById('root')).render(
@@ -15,6 +17,8 @@ createRoot(document.getElementById('root')).render(
           <Route path="/" element={<Landing />} />
           <Route path="/apply/:step" element={<Apply />} />
           <Route path="/done" element={<Done />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/ambassador" element={<Ambassador />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
