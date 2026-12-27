@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Check, Copy, Download, Share2, Home, Rocket, Search, Flag } from 'lucide-react'
 import Header from '../components/Header.jsx'
 import { useApp, blankApp } from '../store.jsx'
+import Icon from '../icons.jsx'
 import { PATHWAYS } from '../data.js'
 
 export default function Done() {
@@ -49,7 +50,7 @@ export default function Done() {
           <button className="ref" onClick={copy} dir="ltr">{r.ref} {copied ? <Check size={18} /> : <Copy size={18} />}</button>
 
           <div className="chosen">
-            <span className="chosen-ic">{PATHWAYS[r.pathway].icon}</span>
+            <span className={`chosen-ic area-${PATHWAYS[r.pathway].area}`}><Icon name={PATHWAYS[r.pathway].icon} size={24} /></span>
             <div><b>{pw(r.pathway).name}</b><small>{L('مسارك المختار', 'Your chosen pathway')}</small></div>
           </div>
 

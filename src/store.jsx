@@ -69,6 +69,7 @@ export function validateInfo(i, L) {
   const e = {}
   const req = L('هذا الحقل مطلوب', 'This field is required')
   if (!i.nameAr || i.nameAr.trim().split(/\s+/).length < 3) e.nameAr = L('اكتب اسمك الثلاثي على الأقل', 'Enter at least three names')
+  else if (!/^[\u0600-\u06FF\s]+$/.test(i.nameAr.trim())) e.nameAr = L('اكتب الاسم بالأحرف العربية', 'Use Arabic letters')
   if (!i.nameEn || i.nameEn.trim().split(/\s+/).length < 2) e.nameEn = L('اكتب اسمك بالإنجليزية', 'Enter your name in English')
   if (!/^\d{10}$/.test(i.nid || '')) e.nid = L('الرقم الوطني 10 أرقام', 'National ID must be 10 digits')
   if (!i.dob) e.dob = req

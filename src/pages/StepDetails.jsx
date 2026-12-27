@@ -1,9 +1,20 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked } from 'lucide-react'
 import { useApp, validateInfo, readJSON, SUBMITTED, YEARS } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
+import IdScan from '../components/IdScan.jsx'
+
+const FAC_ICONS = { eng: Cog, it: Monitor, sci: FlaskConical, biz: ChartColumn, arts: BookOpen, edu: School, other: Ellipsis }
+const MAJORS = {
+  eng: [['هندسة كهربائية', 'Electrical Engineering'], ['هندسة ميكانيكية', 'Mechanical Engineering'], ['هندسة مدنية', 'Civil Engineering'], ['هندسة طبية حيوية', 'Biomedical Engineering'], ['هندسة الحاسوب', 'Computer Engineering'], ['هندسة الطاقة المتجددة', 'Renewable Energy Engineering'], ['هندسة كيميائية', 'Chemical Engineering']],
+  it: [['علم الحاسوب', 'Computer Science'], ['هندسة البرمجيات', 'Software Engineering'], ['نظم المعلومات', 'Information Systems'], ['الأمن السيبراني', 'Cybersecurity'], ['الذكاء الاصطناعي', 'Artificial Intelligence'], ['علم البيانات', 'Data Science']],
+  sci: [['الرياضيات', 'Mathematics'], ['الفيزياء', 'Physics'], ['الكيمياء', 'Chemistry'], ['الأحياء', 'Biology'], ['الجيولوجيا', 'Geology']],
+  biz: [['إدارة الأعمال', 'Business Administration'], ['المحاسبة', 'Accounting'], ['التمويل والمصارف', 'Finance and Banking'], ['التسويق', 'Marketing'], ['نظم المعلومات الإدارية', 'Management Information Systems'], ['الاقتصاد', 'Economics']],
+  arts: [['اللغة الإنجليزية', 'English Language'], ['اللغة العربية', 'Arabic Language'], ['التاريخ', 'History'], ['الإعلام', 'Media'], ['علم الاجتماع', 'Sociology']],
+  edu: [['معلم صف', 'Class Teacher'], ['تربية خاصة', 'Special Education'], ['تكنولوجيا التعليم', 'Educational Technology'], ['الإرشاد النفسي', 'Counselling']],
+}
 
 export default function StepDetails() {
   const { S, setInfo, L, isAr } = useApp()
@@ -43,6 +54,10 @@ export default function StepDetails() {
         <h1>{L('لنتعرّف عليك', 'Let’s get to know you')}</h1>
         <p>{L('نحتاج هذه البيانات للتحقق من الأهلية وللتواصل معك. 5 دقائق تقريباً.', 'We need these to check eligibility and reach you. About 5 minutes.')}</p>
       </div>
+
+      <IdScan />
+
+      <div className="or-divider"><span>{L('أو عبّئ يدوياً', 'or fill in manually')}</span></div>
 
       {errCount > 0 && (
         <div className="alert" role="alert"><AlertCircle size={18} /> {L(`يرجى تصحيح ${errCount} من الحقول`, `Please fix ${errCount} field${errCount > 1 ? 's' : ''}`)}</div>
@@ -98,17 +113,44 @@ export default function StepDetails() {
             ))}
           </div>
         </Field>
-        <Field id="faculty" label={L('الكلية', 'Faculty')} err={errors.faculty}>
-          <select id="faculty" value={i.faculty || ''} onChange={e => setInfo({ faculty: e.target.value })}>
-            <option value="">{L('اختر الكلية', 'Choose faculty')}</option>
-            {FACULTIES.map(f => <option key={f.id} value={f.id}>{L(f.ar, f.en)}</option>)}
-          </select>
+        <Field id="faculty" label={L('الكلية', 'Faculty')} err={errors.faculty} full>
+          <div className="fac-grid">
+            {FACULTIES.map(f => {
+              const FI = FAC_ICONS[f.id]
+              return (
+                <button type="button" key={f.id} className={`fac ${i.faculty === f.id ? 'on' : ''}`} aria-pressed={i.faculty === f.id}
+                  onClick={() => setInfo({ faculty: f.id })}>
+                  <span className="fac-ic"><FI size={20} strokeWidth={1.8} /></span>
+                  <span className="fac-name">{L(f.ar, f.en)}</span>
+                </button>
+              )
+            })}
+          </div>
         </Field>
-        <Field id="major" label={L('التخصص', 'Major')} err={errors.major}>
-          {text('major', { placeholder: L('مثال: هندسة كهربائية', 'e.g. Electrical Engineering') })}
+        <Field id="major" label={L('التخصص', 'Major')} err={errors.major} full>
+          <div className="input-ic">
+            <BookMarked size={18} />
+            {text('major', { placeholder: L('اكتب تخصصك أو اختر من الاقتراحات', 'Type your major or pick a suggestion'), list: 'majors' })}
+          </div>
+          <datalist id="majors">{(MAJORS[i.faculty] || []).map(m => <option key={m[0]} value={L(m[0], m[1])} />)}</datalist>
+          {MAJORS[i.faculty] && (
+            <div className="sugg">
+              {MAJORS[i.faculty].slice(0, 5).map(m => {
+                const v = L(m[0], m[1])
+                return <button type="button" key={m[0]} className={`sugg-chip ${i.major === v ? 'on' : ''}`} onClick={() => setInfo({ major: v })}>{v}</button>
+              })}
+            </div>
+          )}
         </Field>
         <Field id="year" label={L('السنة الدراسية', 'Study year')} err={errors.year} full>
-          <Chips value={i.year} onChange={v => setInfo({ year: v })} options={YEARS.map(([v, a, en]) => [v, L(a, en)])} />
+          <div className="seg" role="radiogroup">
+            {YEARS.map(([v, a, en]) => (
+              <button type="button" role="radio" aria-checked={i.year === v} key={v} className={`seg-opt ${i.year === v ? 'on' : ''} ${v === 'grad' ? 'grad' : ''}`} onClick={() => setInfo({ year: v })}>
+                {v === 'grad' ? <GraduationCap size={16} /> : <b>{v === '5' ? '5+' : v}</b>}
+                <span>{L(a, en)}</span>
+              </button>
+            ))}
+          </div>
         </Field>
       </Section>
 
@@ -146,9 +188,11 @@ export function Section({ icon, title, children }) {
 }
 
 export function Field({ id, label, err, hint, full, children }) {
+  const { S, L } = useApp()
+  const auto = (S.info._auto || []).includes(id)
   return (
-    <div className={`field ${full ? 'full' : ''} ${err ? 'bad' : ''}`}>
-      <label htmlFor={id}>{label}</label>
+    <div className={`field ${full ? 'full' : ''} ${err ? 'bad' : ''} ${auto ? 'auto' : ''}`}>
+      <label htmlFor={id}>{label}{auto && <span className="auto-tag"><ScanLine size={11} /> {L('من الهوية', 'from ID')}</span>}</label>
       {children}
       {err ? <span className="err"><AlertCircle size={13} /> {err}</span> : hint ? <span className="hint">{hint}</span> : null}
     </div>

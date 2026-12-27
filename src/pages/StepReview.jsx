@@ -1,6 +1,7 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { Pencil, Check, Send, UserRound, Compass } from 'lucide-react'
 import { useApp, rankPathways, age, readJSON, writeJSON, SUBMITTED, YEARS, blankApp } from '../store.jsx'
+import Icon from '../icons.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 
@@ -63,7 +64,7 @@ export default function StepReview() {
           <Link to="/apply/2" className="edit"><Pencil size={14} /> {L('تغيير', 'Change')}</Link>
         </div>
         <div className="chosen">
-          <span className="chosen-ic">{PATHWAYS[S.chosen].icon}</span>
+          <span className={`chosen-ic area-${PATHWAYS[S.chosen].area}`}><Icon name={PATHWAYS[S.chosen].icon} size={24} /></span>
           <div><b>{pw(S.chosen).name}</b><small>{pw(S.chosen).jobs.join(' · ')}</small></div>
         </div>
         <p className="muted small">
