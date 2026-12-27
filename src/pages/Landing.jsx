@@ -234,8 +234,9 @@ export default function Landing() {
       </div>
 
       {/* ---------- الأهلية ---------- */}
-      <section className="section" ref={dropE.wrap}>
-        <JourneyLine wrapRef={dropE.wrap} pointsRef={dropE.pts} />
+      <div className="journey-wrap ef-wrap" ref={dropE.wrap}>
+      <JourneyLine wrapRef={dropE.wrap} pointsRef={dropE.pts} />
+      <section className="section">
         <span className="j-anchor2" ref={dropE.a} aria-hidden />
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
@@ -258,15 +259,16 @@ export default function Landing() {
       </section>
 
       {/* ---------- أسئلة شائعة ---------- */}
-      <section className="section tinted">
+      <section className="section tinted faq-sec">
         <div className="wrap faq-wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">FAQ</span>
+            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropE.c} />FAQ</span>
             <h2>{L('أسئلة شائعة', 'Common questions')}</h2>
           </motion.div>
           <Faq />
         </div>
       </section>
+      </div>
 
       {/* ---------- الشركاء ---------- */}
       <section className="section partners-sec" ref={partnersRef}>
@@ -321,7 +323,7 @@ export default function Landing() {
 
 function useDrop() {
   const wrap = useRef(null), pts = useRef([])
-  return useRef({ wrap, pts, a: el => { pts.current[0] = el }, b: el => { pts.current[1] = el } }).current
+  return useRef({ wrap, pts, a: el => { pts.current[0] = el }, b: el => { pts.current[1] = el }, c: el => { pts.current[2] = el } }).current
 }
 
 function LineTitle({ children, joined, short, ringRef, endRef }) {
