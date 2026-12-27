@@ -1299,3 +1299,19 @@ p { margin: 0; }
 .line-title.joined .lt-line { flex: 1; max-width: none; }
 .line-title.joined .lt-line:last-child { margin-inline-end: calc(-1 * max(16px, (100vw - 1160px) / 2 + 16px)); border-start-end-radius: 0; border-end-end-radius: 0; }
 .numbers-sec, .partners-sec { overflow-x: clip; }
+
+/* connected rings: no halo gap where the line meets a ring */
+.lt-ring { box-shadow: none; }
+/* drop-in connectors: a line from the section edge straight into the eyebrow ring */
+#pathways, .section:has(> .j-anchor2) { position: relative; }
+.j-anchor2 { position: absolute; top: 0; width: 2px; height: 2px; inset-inline-start: calc(max(0px, (100% - 1160px) / 2) + 16px + 17px - 1px); }
+.eyebrow.has-dot2::before { display: none; }
+.ring-dot2 { position: relative; z-index: 3; width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle, var(--surface) 0 36%, transparent 38%), color-mix(in srgb, var(--primary) 22%, var(--surface)); transition: transform .4s cubic-bezier(.22,1,.36,1); }
+.ring-dot2.lit { background: radial-gradient(circle, var(--surface) 0 36%, transparent 38%), conic-gradient(from 200deg, var(--primary), var(--accent), var(--primary)); transform: scale(1.1); }
+.faq-wrap .j-anchor2 { display: none; }
+/* all connectors drop from the same gutter x as the main journey line */
+.j-anchor2 { inset-inline-start: calc(max(0px, (100% - 1160px) / 2) + 16px + var(--jg) / 2 - 1px); }
+/* sections with a drop connector: their content gets the gutter, ring sits on the line */
+#pathways > .wrap, .section:has(> .j-anchor2) > .wrap { padding-inline-start: calc(16px + var(--jg)); }
+.eyebrow.has-dot2 { position: relative; }
+.ring-dot2 { position: absolute; inset-inline-start: calc(var(--jg) / -2 - 17px); top: 50%; margin-top: -17px; }
