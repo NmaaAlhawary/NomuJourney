@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck, Play } from 'lucide-react'
 import Header, { Pixels } from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
 import Icon from '../icons.jsx'
 import JourneyLine from '../components/JourneyLine.jsx'
+import VideoModal from '../components/VideoModal.jsx'
 import { useApp, AREAS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
 
@@ -32,7 +33,10 @@ export default function Landing() {
   const started = !!S.info.nid
   const [filter, setFilter] = useState('all')
   const [showBar, setShowBar] = useState(false)
-  const wrapRef = useRef(null), nodeRef = useRef(null), ringRef = useRef(null), heroRef = useRef(null)
+  const [video, setVideo] = useState(false)
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const wrapRef = useRef(null), heroRef = useRef(null), pts = useRef([])
+  const jp = i => el => { pts.current[i] = el }
 
   useEffect(() => {
     const onScroll = () => setShowBar(window.scrollY > 640)
@@ -69,33 +73,29 @@ export default function Landing() {
       <Header cta />
 
       <div className="journey-wrap" ref={wrapRef}>
-      <JourneyLine wrapRef={wrapRef} fromRef={nodeRef} toRef={ringRef} bendRef={heroRef} />
+      <JourneyLine wrapRef={wrapRef} pointsRef={pts} bendRef={heroRef} />
       {/* ---------- Hero ---------- */}
-      <section className="hero2" ref={heroRef}>
-        <div className="hero2-bg" aria-hidden><span className="glow g1" /><span className="glow g2" /><span className="dots" /></div>
+      <section className="hero2 hero-center" ref={heroRef}>
+        <div className="hero2-bg" aria-hidden>
+          <video className="hero2-video" src={`${base}video/nomu-hero-loop.mp4?v=3`} poster={`${base}video/nomu-hero-poster.jpg?v=3`} autoPlay={!reduceMotion} muted loop playsInline preload="auto" />
+          <span className="hero2-veil" /><span className="glow g1" /><span className="glow g2" /><span className="dots" />
+        </div>
         <div className="wrap hero2-grid">
           <motion.div className="hero2-text" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <span className="journey-node" ref={nodeRef} aria-hidden><ScanLine size={22} /></span>
             <img src={`${base}nomu-title.png`} alt={L('نمو الغرير', 'Nomu AlGhurair')} className="hero2-nomu" />
             <h1 className="hero2-title">{L('مهاراتك اليوم،', 'Your skills today,')}<br /><span>{L('فرصتك غداً', 'your chance tomorrow')}</span></h1>
-            <p className="hero2-sub">{L('٤ آلاف فرصة مجانية على منصة HTUX.ORG — مسارات تقنية مسرّعة لا تتجاوز ستة أشهر.', '4,000 free places on HTUX.ORG — accelerated tech pathways of no more than six months.')}</p>
+            <p className="hero2-sub"><span>{L('٤ آلاف فرصة مجانية على منصة HTUX.ORG', '4,000 free places on HTUX.ORG')}</span><span>{L('مسارات تقنية مسرّعة لا تتجاوز ستة أشهر', 'Accelerated tech pathways of up to six months')}</span></p>
             <div className="hero-ctas">
+              <span className="journey-node cta-node" ref={jp(0)} aria-hidden><ScanLine size={20} /></span>
               <Link to="/apply/1" className="btn btn-primary btn-lg">{applyLabel} <Arrow size={20} /></Link>
               <a href="#pathways" onClick={e => { e.preventDefault(); document.getElementById('pathways').scrollIntoView({ behavior: 'smooth' }) }} className="btn btn-outline-light btn-lg">
                 {L('المسارات المتاحة', 'Available pathways')}
               </a>
             </div>
-          </motion.div>
-          <motion.div className="hero2-art" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, delay: 0.15 }}>
-            <div className="art-disc"><img src={img('students.jpg')} alt={L('طلبة HTUx', 'HTUx students')} /></div>
-            <motion.div className="float-card fc-1" animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity }}>
-              <span className="fc-ic"><Compass size={18} /></span>
-              <div><b>10</b><small>{L('مسارات مجانية', 'free pathways')}</small></div>
-            </motion.div>
-            <motion.div className="float-card fc-2" animate={{ y: [0, 8, 0] }} transition={{ duration: 5, repeat: Infinity }}>
-              <span className="fc-ic alt"><ScanLine size={18} /></span>
-              <div><b>{L('امسح هويتك', 'Scan your ID')}</b><small>{L('ونعبّي عنك', 'we fill it in')}</small></div>
-            </motion.div>
+            <button className="watch-btn" onClick={() => setVideo(true)}>
+              <span className="watch-ic"><Play size={16} fill="currentColor" /></span>
+              <span><b>{L('شاهد الفيديو', 'Watch the video')}</b><small>{L('يوم نمو المهني · 3 دقائق', 'Nomu Career Day · 3 min')}</small></span>
+            </button>
           </motion.div>
         </div>
       </section>
@@ -105,7 +105,7 @@ export default function Landing() {
         <div className="wrap story-grid">
           <motion.h2 className="story-title" {...reveal}>{L('جيلٌ يمتلك مهارات المستقبل', 'A generation with future-ready skills')}</motion.h2>
           <div className="story-body">
-            <span className="ring-label has-dot"><span className="ring-dot" ref={ringRef} />{L('عن المبادرة', 'About the initiative')}</span>
+            <span className="ring-label has-dot"><span className="ring-dot j-ring-story" ref={jp(1)} />{L('عن المبادرة', 'About the initiative')}</span>
             <p className="story-lead">{L('إذا كنت طالبًا في السنة الأخيرة من دراستك الجامعية أو خريجًا وتبحث عن فرصة لتطوير مهاراتك المهنية في مجالات الهندسة وتكنولوجيا المعلومات والأعمال، هذه المبادرة صُممت خصيصًا لك.',
               'If you are a final-year university student or a graduate looking to grow your professional skills in engineering, IT or business, this initiative was designed for you.')}</p>
             <p className="story-text">
@@ -122,13 +122,11 @@ export default function Landing() {
         </div>
       </section>
 
-      </div>
-
       {/* ---------- مراحل المبادرة ---------- */}
-      <section className="section">
+      <section className="section on-journey">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('رحلتك', 'Your journey')}</span>
+            <span className="eyebrow"><span className="j-ring" ref={jp(2)} />{L('رحلتك', 'Your journey')}</span>
             <h2>{L('مراحل المبادرة', 'Initiative stages')}</h2>
           </motion.div>
           <div className="stages">
@@ -146,10 +144,10 @@ export default function Landing() {
       </section>
 
       {/* ---------- خطوات الإلتحاق ---------- */}
-      <section className="section tinted">
+      <section className="section tinted on-journey">
         <div className="wrap join">
           <motion.div className="join-head" {...reveal}>
-            <span className="eyebrow">{L('كيف تلتحق', 'How to join')}</span>
+            <span className="eyebrow"><span className="j-ring" ref={jp(3)} />{L('كيف تلتحق', 'How to join')}</span>
             <h2>{L('خطوات الإلتحاق', 'Steps to join')}</h2>
             <p>{L('قدّم طلبك هنا في 3 خطوات قصيرة: امسح هويتك، اكتشف مسارك، ثم راجع وأرسل.', 'Apply here in 3 short steps: scan your ID, find your pathway, then review and submit.')}</p>
             <div className="join-mini">
@@ -171,10 +169,10 @@ export default function Landing() {
       </section>
 
       {/* ---------- متطلبات نمو ابدأ ---------- */}
-      <section className="section">
+      <section className="section on-journey">
         <div className="wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow">{L('نمو ابدأ', 'Nomu Start')}</span>
+            <span className="eyebrow"><span className="j-ring j-last" ref={jp(4)} />{L('نمو ابدأ', 'Nomu Start')}</span>
             <h2>{L('متطلبات نمو ابدأ', 'Nomu Start requirements')}</h2>
           </motion.div>
           <div className="reqs">
@@ -211,7 +209,12 @@ export default function Landing() {
 
       {/* ---------- Eligibility + seats ---------- */}
       <section className="section">
-        <div className="wrap two">
+        <div className="wrap">
+          <motion.div className="sec-head" {...reveal}>
+            <span className="eyebrow">{L('قبل أن تقدّم', 'Before you apply')}</span>
+            <h2>{L('الأهلية والأسئلة الشائعة', 'Eligibility & questions')}</h2>
+          </motion.div>
+          <div className="two">
           <motion.div className="panel" {...reveal}>
             <span className="panel-ic"><ShieldCheck /></span>
             <h3>{L('من يمكنه التقديم؟', 'Who can apply?')}</h3>
@@ -231,13 +234,14 @@ export default function Landing() {
             <h3>{L('أسئلة شائعة', 'Common questions')}</h3>
             <Faq />
           </motion.div>
+          </div>
         </div>
       </section>
 
       {/* ---------- الشركاء ---------- */}
       <section className="section partners-sec">
         <div className="wrap">
-          <motion.div className="sec-head" {...reveal}><h2>{L('الشركاء', 'Partners')}</h2></motion.div>
+          <motion.div className="sec-head" {...reveal}><span className="eyebrow">{L('معاً', 'Together')}</span><h2>{L('الشركاء', 'Partners')}</h2></motion.div>
           <motion.div className="partners" {...reveal}>
             <img src={img('ghorair.jpg')} alt={L('مؤسسة عبدالله الغرير', 'Abdulla Al Ghurair Foundation')} />
             <img src={img('prince.jpg')} alt={L('مؤسسة ولي العهد', 'Crown Prince Foundation')} />
@@ -247,7 +251,7 @@ export default function Landing() {
       </section>
 
       {/* ---------- CTA ---------- */}
-      <section className="wrap">
+      <section className="wrap cta-sec">
         <motion.div className="cta-band" {...reveal}>
           <Pixels n={9} className="cta-px" />
           <div>
@@ -257,6 +261,9 @@ export default function Landing() {
           <Link to="/apply/1" className="btn btn-white btn-lg">{applyLabel} <Arrow size={20} /></Link>
         </motion.div>
       </section>
+      </div>
+
+      <AnimatePresence>{video && <VideoModal onClose={() => setVideo(false)} />}</AnimatePresence>
 
       <Footer />
 
