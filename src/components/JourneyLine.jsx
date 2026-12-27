@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 // The page-long "journey line". It starts at the hero node and passes through every
 // section's ring (points), drawing itself as the visitor scrolls. Points are measured
 // live, so it stays connected at every width, in RTL/LTR, and while sections animate in.
-export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
+export default function JourneyLine({ wrapRef, pointsRef, bendRef, enterLast }) {
   const [geo, setGeo] = useState(null)
   const drawRef = useRef(null)
   const geoRef = useRef(null)
@@ -25,6 +25,12 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
         const a = pts[i], b = pts[i + 1]
         const dx = b.x - a.x
         if (Math.abs(dx) < 2) { d += ` V ${b.y}`; continue }
+        if (enterLast && i === pts.length - 2) {
+          // final approach: straight down, one curve, then horizontally into the target ring
+          const dir = Math.sign(dx), r = Math.max(0, Math.min(r0, Math.abs(dx), b.y - a.y))
+          d += ` V ${b.y - r} Q ${a.x} ${b.y} ${a.x + dir * r} ${b.y} H ${b.x}`
+          continue
+        }
         let my
         if (i === 0 && bendRef?.current) {
           const heroBottom = bendRef.current.getBoundingClientRect().bottom - W.top
@@ -47,14 +53,15 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
     const samples = { d: null, list: [], total: 0, rings: [] }
     const sample = () => {
       const g = geoRef.current, path = drawRef.current
-      if (!g || !path || samples.d === g.d) return
+      // only sample once React has put the new path into the DOM (otherwise we'd cache a stale shape)
+      if (!g || !path || samples.d === g.d || path.getAttribute('d') !== g.d) return
       const total = path.getTotalLength(), step = 6, list = []
       let prev = null, eff = -Infinity
       for (let l = 0; l <= total + step; l += step) {
         const len = Math.min(l, total), p = path.getPointAtLength(len)
         const flat = prev && Math.abs(p.y - prev.y) < 0.5
         // flat runs consume a little scroll; vertical runs follow the real y again (no drift)
-        eff = !prev ? p.y : flat ? eff + Math.abs(p.x - prev.x) * 0.35 : Math.max(eff, p.y)
+        eff = !prev ? p.y : flat ? eff + Math.abs(p.x - prev.x) * 0.08 : Math.max(eff, p.y)
         list.push({ len, x: p.x, y: p.y, eff }); prev = p
       }
       samples.d = g.d; samples.list = list; samples.total = total
@@ -68,7 +75,7 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
       sample()
       const list = samples.list
       if (!list.length) return
-      const target = window.innerHeight * 0.6 - W.top
+      const target = window.innerHeight * 0.7 - W.top
       let i = 0
       while (i < list.length - 1 && list[i + 1].eff <= target) i++
       const L = target <= list[0].eff ? 0 : list[i].len
@@ -89,7 +96,7 @@ export default function JourneyLine({ wrapRef, pointsRef, bendRef }) {
       window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule)
       clearTimeout(t1); clearTimeout(t2)
     }
-  }, [wrapRef, pointsRef, bendRef])
+  }, [wrapRef, pointsRef, bendRef, enterLast])
 
   useEffect(() => { // after the path re-renders, re-apply the clip
     if (!geo) return
