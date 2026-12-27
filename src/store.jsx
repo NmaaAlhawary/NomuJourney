@@ -1,0 +1,97 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { PATHWAYS, QUIZ, FACULTIES } from './data.js'
+
+const KEY = 'nomu-journey-v2'
+export const SUBMITTED = 'nomu-journey-submitted-v2'
+
+export const blankApp = () => ({ info: {}, answers: [], qIndex: 0, quizDone: false, chosen: null, consents: {}, last: null })
+
+export function readJSON(k) {
+  try { return JSON.parse(localStorage.getItem(k)) } catch { return null }
+}
+export function writeJSON(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ }
+}
+
+const Ctx = createContext(null)
+
+export function AppProvider({ children }) {
+  const [S, setS] = useState(() => ({ lang: 'ar', brand: 'htux', ...blankApp(), ...(readJSON(KEY) || {}) }))
+  useEffect(() => { writeJSON(KEY, S) }, [S])
+  useEffect(() => {
+    const el = document.documentElement
+    el.lang = S.lang
+    el.dir = S.lang === 'ar' ? 'rtl' : 'ltr'
+    el.dataset.brand = S.brand
+    document.title = S.lang === 'ar' ? 'نمو الجنوب · HTUx' : 'Nomu South · HTUx'
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.brand === 'agf' ? '#87189D' : '#C8102E')
+  }, [S.lang, S.brand])
+
+  const value = useMemo(() => {
+    const set = patch => setS(prev => ({ ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) }))
+    const setInfo = patch => setS(prev => ({ ...prev, info: { ...prev.info, ...patch } }))
+    const L = (ar, en) => (S.lang === 'ar' ? ar : en)
+    const pw = k => PATHWAYS[k][S.lang]
+    return { S, set, setInfo, L, pw, isAr: S.lang === 'ar' }
+  }, [S])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export const useApp = () => useContext(Ctx)
+
+// ---------- Pathway matching ----------
+// Each pathway gets a fit % = points earned / best possible points for that pathway.
+// The applicant's faculty adds a small boost to pathways in the same area.
+export function rankPathways(answers, faculty) {
+  const area = (FACULTIES.find(f => f.id === faculty) || {}).area
+  const raw = {}, best = {}
+  for (const k in PATHWAYS) { raw[k] = 0; best[k] = 2 }
+  QUIZ.forEach((q, i) => {
+    for (const k in PATHWAYS) best[k] += Math.max(0, ...q.opts.map(o => o.s[k] || 0))
+    const a = answers[i]
+    if (a != null) for (const k in q.opts[a].s) raw[k] += q.opts[a].s[k]
+  })
+  for (const k in PATHWAYS) if (area && PATHWAYS[k].area === area) raw[k] += 2
+  return Object.keys(PATHWAYS)
+    .map(k => ({ k, pct: Math.round((100 * raw[k]) / best[k]) }))
+    .sort((a, b) => b.pct - a.pct)
+}
+
+export function age(dob) {
+  const d = new Date(dob), n = new Date()
+  let a = n.getFullYear() - d.getFullYear()
+  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--
+  return a
+}
+
+export function validateInfo(i, L) {
+  const e = {}
+  const req = L('هذا الحقل مطلوب', 'This field is required')
+  if (!i.nameAr || i.nameAr.trim().split(/\s+/).length < 3) e.nameAr = L('اكتب اسمك الثلاثي على الأقل', 'Enter at least three names')
+  if (!i.nameEn || i.nameEn.trim().split(/\s+/).length < 2) e.nameEn = L('اكتب اسمك بالإنجليزية', 'Enter your name in English')
+  if (!/^\d{10}$/.test(i.nid || '')) e.nid = L('الرقم الوطني 10 أرقام', 'National ID must be 10 digits')
+  if (!i.dob) e.dob = req
+  else {
+    const a = age(i.dob)
+    if (a < 18 || a > 35) e.dob = L(`عمرك ${a} — البرنامج للفئة 18–35 سنة`, `You are ${a} — the programme is for ages 18–35`)
+  }
+  if (!i.gender) e.gender = req
+  if (!i.gov) e.gov = req
+  if (!/^7[789]\d{7}$/.test(i.phone || '')) e.phone = L('رقم أردني يبدأ بـ 77 أو 78 أو 79', 'A Jordanian mobile starting 77, 78 or 79')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.email || '')) e.email = L('بريد إلكتروني غير صحيح', 'Invalid email')
+  for (const k of ['uni', 'faculty', 'major', 'year']) if (!i[k]) e[k] = req
+  if (!i.jordanian) e.jordanian = L('البرنامج مخصص للأردنيين', 'The programme is for Jordanian nationals')
+  return e
+}
+
+export const YEARS = [
+  ['1', 'أولى', '1st'], ['2', 'ثانية', '2nd'], ['3', 'ثالثة', '3rd'],
+  ['4', 'رابعة', '4th'], ['5', 'خامسة+', '5th+'], ['grad', 'خريج/ة', 'Graduate'],
+]
+
+export const AREAS = {
+  biz: ['تكنولوجيا الأعمال', 'Business Technology'],
+  comp: ['الحوسبة والمعلوماتية', 'Computing & Informatics'],
+  eng: ['الهندسة', 'Engineering'],
+}
