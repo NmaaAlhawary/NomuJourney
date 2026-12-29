@@ -1970,3 +1970,11 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 .combo-opt.custom span { display: grid; } .combo-opt.custom small { color: var(--muted); font-size: 12px; }
 .combo-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13.5px; }
 @media (max-width: 559px) { .combo-pop { max-height: 52vh; } }
+
+/* phones: no journey line — hide the line and its markers, give the content the full width */
+@media (max-width: 559px) {
+  :root { --jg: 0px; }
+  .journey-svg, .hero2 .journey-node.gutter-node, .j-ring, .ring-dot, .ring-dot2, .j-end { display: none !important; }
+  .has-dot, .has-dot2 { padding-inline-start: 0 !important; }
+  .partners-sec .lt-ring { display: none; }
+}
