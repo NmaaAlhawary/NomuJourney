@@ -1792,3 +1792,7 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 /* stage + requirement icons: same thin line family as the numbers */
 .stage-ic { display: grid; place-items: center; color: var(--primary); padding: 0; }
 .req-ic { display: grid; place-items: center; color: var(--primary); margin-inline: auto; }
+/* FAQ centred */
+.faq-sec .sec-head { text-align: center; margin-inline: auto; }
+.faq-sec .faq { margin-inline: auto; }
+.faq-sec .sec-head .eyebrow { display: flex; justify-content: center; }

@@ -64,11 +64,11 @@ export default function Landing() {
     [Rocket, L('بدء رحلتك التعلمية بالمسار التقني', 'Start your learning journey in the technical pathway')],
   ]
   const reqs = [
-    [ClipboardList, L('الاستبيان الأولي', 'Initial survey'), L('بمعلوماتك الشخصية', 'Your personal details')],
-    [Languages, L('امتحان الإنجليزية', 'English test'), L('العلامة لا تؤثر على القبول', 'Score doesn’t affect admission')],
-    [Video, L('فيديو تعريفي', 'Intro video'), L('دقيقة واحدة تعرّف فيها بنفسك', 'One minute about you')],
-    [PenLine, L('خطاب النوايا', 'Statement of intent'), L('لماذا اخترت هذا المسار؟', 'Why this pathway?')],
-    [Signpost, L('اختيار المسار', 'Choose a pathway'), L('واحد من 10 مسارات مجانية', 'One of 10 free pathways')],
+    ['req-1.png', L('الاستبيان الأولي', 'Initial survey'), L('بمعلوماتك الشخصية', 'Your personal details')],
+    ['req-2.png', L('امتحان الإنجليزية', 'English test'), L('العلامة لا تؤثر على القبول', 'Score doesn’t affect admission')],
+    ['req-3.png', L('فيديو تعريفي', 'Intro video'), L('دقيقة واحدة تعرّف فيها بنفسك', 'One minute about you')],
+    ['req-4.png', L('خطاب النوايا', 'Statement of intent'), L('لماذا اخترت هذا المسار؟', 'Why this pathway?')],
+    ['req-5.png', L('اختيار المسار', 'Choose a pathway'), L('واحد من 10 مسارات مجانية', 'One of 10 free pathways')],
   ]
 
   return (
@@ -176,7 +176,7 @@ export default function Landing() {
           <div className="reqs">
             {reqs.map(([icon, t, d], i) => (
               <motion.div className="req" key={i} {...delay(i)}>
-                <span className="req-ic">{(() => { const I = icon; return <I size={56} strokeWidth={1.2} /> })()}</span>
+                <span className="req-ic"><MaskIcon src={img(icon)} /></span>
                 <h3>{t}</h3>
                 <p>{d}</p>
               </motion.div>
@@ -281,7 +281,6 @@ export default function Landing() {
             ].map(([src, name], i) => (
               <motion.figure key={i} {...delay(i)}>
                 <div className="p-logo"><img src={src} alt={name} /></div>
-                <figcaption><b>{name}</b></figcaption>
               </motion.figure>
             ))}
           </div>
