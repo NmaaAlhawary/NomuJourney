@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { ScanLine, Camera, Check, Loader2, ShieldCheck, RotateCcw, AlertCircle, IdCard } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Camera, Check, Loader2, ShieldCheck, RotateCcw, AlertCircle } from 'lucide-react'
 import { useApp } from '../store.jsx'
 import { scanBack, scanFront } from '../idscan.js'
 
@@ -7,89 +8,117 @@ import { scanBack, scanFront } from '../idscan.js'
 // and fills the matching fields. The applicant can still edit everything afterwards.
 export default function IdScan() {
   const { S, setInfo, L } = useApp()
-  const [state, setState] = useState({ back: { st: 'idle' }, front: { st: 'idle' } })
   const filled = S.info._auto || []
+  // guided flow: back (MRZ) first, then the card flips to the front
+  const [side, setSide] = useState(filled.includes('nid') && !filled.includes('nameAr') ? 'front' : filled.includes('nameAr') ? 'done' : 'back')
+  const [st, setSt] = useState({ st: 'idle' })
+  const [got, setGot] = useState({ back: filled.includes('nid'), front: filled.includes('nameAr') })
+  const ref = useRef()
 
-  const run = async (side, file) => {
+  const run = async file => {
     if (!file) return
-    const thumb = URL.createObjectURL(file)
-    setState(s => ({ ...s, [side]: { st: 'busy', p: 0, thumb } }))
+    const cur = side === 'done' ? 'back' : side
+    setSt({ st: 'busy', p: 0 })
     try {
-      const r = await (side === 'back' ? scanBack : scanFront)(file, p =>
-        setState(s => ({ ...s, [side]: { ...s[side], p } })))
-      if (!r) {
-        setState(s => ({ ...s, [side]: { st: 'fail', thumb } }))
-        return
-      }
+      const r = await (cur === 'back' ? scanBack : scanFront)(file, p => setSt(s => ({ ...s, p })))
+      if (!r) { setSt({ st: 'fail' }); return }
       const f = { ...r.fields }
       // the front's Arabic OCR is weaker than the MRZ: don't let it overwrite MRZ values
-      if (side === 'front') for (const k of ['nid', 'dob', 'gender']) if (filled.includes(k) && S.info[k]) delete f[k]
-      const keys = Object.keys(f)
-      setInfo({ ...f, _auto: [...new Set([...filled, ...keys])] })
-      setState(s => ({ ...s, [side]: { st: 'done', thumb, keys, warn: r.checks && r.checks.dob === false } }))
+      if (cur === 'front') for (const k of ['nid', 'dob', 'gender']) if (filled.includes(k) && S.info[k]) delete f[k]
+      setInfo({ ...f, _auto: [...new Set([...filled, ...Object.keys(f)])] })
+      setGot(g => ({ ...g, [cur]: true }))
+      setSt({ st: 'idle', warn: r.checks && r.checks.dob === false })
+      setSide(cur === 'back' ? 'front' : 'done')
     } catch (e) {
-      console.error(e)
-      setState(s => ({ ...s, [side]: { st: 'fail', thumb } }))
+      console.error(e); setSt({ st: 'fail' })
     }
   }
-
+  const pick = () => ref.current?.click()
   const labels = {
     nameAr: L('الاسم بالعربية', 'Arabic name'), nameEn: L('الاسم بالإنجليزية', 'English name'), nid: L('الرقم الوطني', 'National ID'),
     dob: L('تاريخ الميلاد', 'Date of birth'), gender: L('الجنس', 'Gender'), jordanian: L('الجنسية', 'Nationality'),
   }
+  const showSide = side === 'done' ? 'front' : side
+  const steps = [['back', L('الوجه الخلفي', 'Back')], ['front', L('الوجه الأمامي', 'Front')]]
 
   return (
-    <section className="idscan">
-      <div className="idscan-head">
-        <span className="idscan-ic"><ScanLine size={22} /></span>
-        <div>
-          <h2>{L('امسح هويتك وسنعبّئ البيانات عنك', 'Scan your ID and we’ll fill it in')}</h2>
-          <p>{L('صوّر الوجه الخلفي للهوية (والأمامي للاسم بالعربية). تتم القراءة على جهازك.', 'Photograph the back of your ID (and the front for your Arabic name). It’s read on your device.')}</p>
+    <section className="idscan guided">
+      <input ref={ref} type="file" accept="image/*" capture="environment" hidden onChange={e => { run(e.target.files?.[0]); e.target.value = '' }} />
+      <div className="ids-steps">
+        {steps.map(([k, t], i) => (
+          <span key={k} className={`ids-step ${got[k] ? 'done' : ''} ${side === k ? 'cur' : ''}`}>
+            <i>{got[k] ? <Check size={12} strokeWidth={3} /> : i + 1}</i>{t}
+          </span>
+        ))}
+      </div>
+
+      <button type="button" className={`ids-card ${st.st}`} onClick={pick} disabled={st.st === 'busy'} aria-label={L('التقاط صورة', 'Take photo')}>
+        <AnimatePresence mode="wait">
+          <motion.span key={showSide} className="ids-art" initial={{ rotateY: 90, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }} exit={{ rotateY: -90, opacity: 0 }} transition={{ duration: 0.32 }}>
+            {showSide === 'back' ? <IdBackArt /> : <IdFrontArt />}
+          </motion.span>
+        </AnimatePresence>
+        {st.st === 'busy' && <span className="id-busy"><Loader2 size={22} className="spin" /> {Math.round((st.p || 0) * 100)}%<i style={{ width: `${(st.p || 0) * 100}%` }} /></span>}
+        {side === 'done' && <span className="id-ok"><Check size={16} strokeWidth={3} /></span>}
+      </button>
+
+      <div className="ids-text">
+        {side === 'back' && <><b>{L('صوّر الوجه الخلفي للهوية', 'Photograph the back of your ID')}</b><small>{L('نقرأ الاسم بالإنجليزية والرقم الوطني وتاريخ الميلاد', 'We read your English name, national ID and birth date')}</small></>}
+        {side === 'front' && <><b>{L('رائع! الآن الوجه الأمامي', 'Great! Now the front')}</b><small>{L('لنقرأ اسمك الكامل بالعربية', 'So we can read your full Arabic name')}</small></>}
+        {side === 'done' && <><b>{L('تمت قراءة الهوية', 'ID read')}</b><small className="ok">{L('تمت تعبئة:', 'Filled:')} {filled.map(k => labels[k]).filter(Boolean).join('، ')}</small></>}
+        {st.warn && <small className="warn"><AlertCircle size={12} /> {L('تأكد من تاريخ الميلاد', 'Please check the birth date')}</small>}
+        {st.st === 'fail' && <small className="warn"><AlertCircle size={12} /> {L('لم نتمكن من القراءة — صوّر بإضاءة جيدة وبدون انعكاس', 'Couldn’t read it — try good light and no glare')}</small>}
+      </div>
+
+      {side !== 'done' ? (
+        <div className="ids-actions">
+          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={pick} disabled={st.st === 'busy'}>
+            {st.st === 'busy' ? <><Loader2 size={18} className="spin" /> {L('نقرأ الهوية…', 'Reading…')}</> : <><Camera size={18} /> {side === 'back' ? L('صوّر الوجه الخلفي', 'Photograph the back') : L('صوّر الوجه الأمامي', 'Photograph the front')}</>}
+          </button>
+          {side === 'front' && <button type="button" className="text-btn center" onClick={() => setSide('done')}>{L('تخطَّ — سأكتب الاسم بالعربية بنفسي', 'Skip — I’ll type the Arabic name')}</button>}
         </div>
-      </div>
-      <div className="idscan-tiles">
-        <Tile side="back" st={state.back} labels={labels} onFile={f => run('back', f)}
-          title={L('الوجه الخلفي', 'Back of card')} sub={L('الاسم بالإنجليزية، الرقم الوطني، الميلاد', 'English name, national ID, birth date')} recommended={L('ابدأ هنا', 'Start here')} />
-        <Tile side="front" st={state.front} labels={labels} onFile={f => run('front', f)}
-          title={L('الوجه الأمامي', 'Front of card')} sub={L('الاسم الكامل بالعربية', 'Full Arabic name')} />
-      </div>
-      <p className="idscan-privacy"><ShieldCheck size={14} /> {L('لا تُرفع صورة الهوية إلى أي خادم. راجع البيانات بعد التعبئة.', 'Your ID photo is never uploaded. Check the details after they’re filled.')}</p>
+      ) : (
+        <button type="button" className="text-btn center" onClick={() => { setSide('back'); setSt({ st: 'idle' }) }}><RotateCcw size={14} /> {L('إعادة التصوير', 'Retake photos')}</button>
+      )}
+      <p className="idscan-privacy"><ShieldCheck size={14} /> {L('لا تُرفع صورة الهوية إلى أي خادم. تتم القراءة على جهازك.', 'Your ID photo is never uploaded. It’s read on your device.')}</p>
     </section>
   )
 }
 
-function Tile({ side, st, title, sub, recommended, onFile, labels }) {
-  const { L } = useApp()
-  const ref = useRef()
-  const pick = () => ref.current?.click()
+// Illustrations of a national ID card (no real data) so applicants know which side to photograph
+function IdFrontArt() {
   return (
-    <div className={`id-tile ${st.st}`}>
-      <input ref={ref} type="file" accept="image/*" capture="environment" hidden
-        onChange={e => { onFile(e.target.files?.[0]); e.target.value = '' }} />
-      <button type="button" className="id-card" onClick={pick} disabled={st.st === 'busy'}
-        aria-label={`${title} — ${L('التقاط صورة', 'take photo')}`}>
-        {st.thumb ? <img src={st.thumb} alt="" /> : (
-          <span className={`id-ph id-ph-${side}`}>
-            {side === 'back' ? <><i className="mrz" /><i className="mrz" /><i className="mrz" /></> : <><IdCard size={34} strokeWidth={1.5} /><i className="ln" /><i className="ln short" /></>}
-          </span>
-        )}
-        {st.st === 'busy' && (
-          <span className="id-busy"><Loader2 size={22} className="spin" /> {Math.round((st.p || 0) * 100)}%<i style={{ width: `${(st.p || 0) * 100}%` }} /></span>
-        )}
-        {st.st === 'done' && <span className="id-ok"><Check size={16} strokeWidth={3} /></span>}
-        {recommended && st.st === 'idle' && <span className="id-rec">{recommended}</span>}
-      </button>
-      <div className="id-meta">
-        <b>{title}</b>
-        {st.st === 'idle' && <small>{sub}</small>}
-        {st.st === 'busy' && <small>{L('نقرأ الهوية…', 'Reading your ID…')}</small>}
-        {st.st === 'done' && <small className="ok">{L('تمت تعبئة:', 'Filled:')} {st.keys.map(k => labels[k]).filter(Boolean).join('، ')}</small>}
-        {st.st === 'done' && st.warn && <small className="warn"><AlertCircle size={12} /> {L('تأكد من تاريخ الميلاد', 'Please check the birth date')}</small>}
-        {st.st === 'fail' && <small className="warn"><AlertCircle size={12} /> {L('لم نتمكن من القراءة — صوّر بإضاءة جيدة وبدون انعكاس، أو عبّئ يدوياً', 'Couldn’t read it — try good light and no glare, or fill in manually')}</small>}
-        <button type="button" className="id-btn" onClick={pick} disabled={st.st === 'busy'}>
-          {st.st === 'idle' ? <><Camera size={16} /> {L('صوّر', 'Take photo')}</> : <><RotateCcw size={15} /> {L('إعادة', 'Retake')}</>}
-        </button>
-      </div>
-    </div>
+    <svg viewBox="0 0 320 202" aria-hidden>
+      <rect x="1" y="1" width="318" height="200" rx="16" className="ida-card" />
+      <rect x="1" y="1" width="318" height="38" rx="16" className="ida-band" /><rect x="1" y="24" width="318" height="15" className="ida-band" />
+      <circle cx="26" cy="20" r="9" className="ida-seal" />
+      <rect x="44" y="13" width="92" height="6" rx="3" className="ida-band-ln" /><rect x="44" y="23" width="62" height="5" rx="2.5" className="ida-band-ln" />
+      <rect x="226" y="54" width="76" height="94" rx="10" className="ida-photo" />
+      <circle cx="264" cy="88" r="15" className="ida-person" /><path d="M238 140c3-18 14-27 26-27s23 9 26 27z" className="ida-person" />
+      <rect x="20" y="58" width="150" height="9" rx="4.5" className="ida-ln strong" />
+      <rect x="20" y="78" width="118" height="7" rx="3.5" className="ida-ln" />
+      <rect x="20" y="100" width="70" height="6" rx="3" className="ida-ln soft" /><rect x="100" y="100" width="70" height="6" rx="3" className="ida-ln soft" />
+      <rect x="20" y="118" width="96" height="6" rx="3" className="ida-ln soft" />
+      <rect x="20" y="154" width="40" height="30" rx="6" className="ida-chip" />
+      <path d="M20 164h40M20 174h40M33 154v30M47 154v30" className="ida-chip-ln" />
+      <rect x="226" y="162" width="76" height="8" rx="4" className="ida-ln soft" />
+    </svg>
+  )
+}
+
+function IdBackArt() {
+  const bars = [3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 1, 2, 1, 3, 2, 1]
+  let x = 20
+  return (
+    <svg viewBox="0 0 320 202" aria-hidden>
+      <rect x="1" y="1" width="318" height="200" rx="16" className="ida-card" />
+      <g className="ida-bar">{bars.map((w, i) => { const r = <rect key={i} x={x} y="20" width={w * 2} height="40" rx=".6" />; x += w * 2 + 3; return r })}</g>
+      <rect x="226" y="20" width="76" height="8" rx="4" className="ida-ln soft" /><rect x="226" y="36" width="56" height="8" rx="4" className="ida-ln soft" />
+      <rect x="20" y="76" width="130" height="7" rx="3.5" className="ida-ln soft" /><rect x="20" y="92" width="96" height="7" rx="3.5" className="ida-ln soft" />
+      <rect x="10" y="118" width="300" height="74" rx="10" className="ida-mrz-bg" />
+      <text x="160" y="140" className="ida-mrz">IDJOR9900000000&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+      <text x="160" y="160" className="ida-mrz">0001017F3001018JOR&lt;&lt;&lt;&lt;&lt;&lt;</text>
+      <text x="160" y="180" className="ida-mrz">NAME&lt;&lt;SURNAME&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
+    </svg>
   )
 }
