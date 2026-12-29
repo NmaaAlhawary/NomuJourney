@@ -579,8 +579,8 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
 
           <h4>{L('البيانات', 'Details')}</h4>
           <dl className="kv">
-            <div><dt>{L('الجامعة', 'University')}</dt><dd>{uniName(a.info.uni, L)}</dd></div>
-            <div><dt>{L('الكلية', 'Faculty')}</dt><dd>{fac ? L(fac.ar, fac.en) : '—'}</dd></div>
+            <div><dt>{L('الجامعة', 'University')}</dt><dd>{a.info.uni === 'other' && a.info.uniOther ? a.info.uniOther : uniName(a.info.uni, L)}</dd></div>
+            <div><dt>{L('الكلية', 'Faculty')}</dt><dd>{a.info.faculty === 'other' && a.info.facultyOther ? a.info.facultyOther : fac ? L(fac.ar, fac.en) : '—'}</dd></div>
             <div><dt>{L('السنة', 'Year')}</dt><dd>{a.info.year === 'grad' ? L('خريج/ة', 'Graduate') : a.info.year}</dd></div>
             <div><dt>{L('المحافظة', 'Governorate')}</dt><dd>{gov ? L(gov[1], gov[2]) : '—'}</dd></div>
             <div><dt>{L('رمز السفير', 'Ambassador')}</dt><dd dir="ltr">{a.info.referral || '—'}</dd></div>

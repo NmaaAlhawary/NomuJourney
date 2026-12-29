@@ -136,6 +136,20 @@ export const UNIVERSITIES = [
   { id: 'other', ar: 'جامعة أخرى', en: 'Other university' },
 ];
 
+// for "other university": Jordanian universities to pick from (the applicant can also type one)
+export const JO_UNIVERSITIES = [
+  ['الجامعة الأردنية', 'University of Jordan'], ['جامعة العلوم والتكنولوجيا الأردنية', 'Jordan University of Science and Technology'],
+  ['جامعة اليرموك', 'Yarmouk University'], ['الجامعة الهاشمية', 'The Hashemite University'], ['جامعة البلقاء التطبيقية', 'Al-Balqa Applied University'],
+  ['جامعة آل البيت', 'Al al-Bayt University'], ['جامعة الحسين التقنية', 'Al Hussein Technical University'], ['الجامعة الألمانية الأردنية', 'German Jordanian University'],
+  ['جامعة جرش', 'Jerash University'], ['جامعة عجلون الوطنية', 'Ajloun National University'], ['جامعة إربد الأهلية', 'Irbid National University'],
+  ['جامعة جدارا', 'Jadara University'], ['جامعة العقبة للتكنولوجيا', 'Aqaba University of Technology'], ['جامعة الزيتونة الأردنية', 'Al-Zaytoonah University of Jordan'],
+  ['جامعة عمّان الأهلية', 'Al-Ahliyya Amman University'], ['جامعة العلوم التطبيقية الخاصة', 'Applied Science Private University'],
+  ['جامعة الإسراء', 'Isra University'], ['جامعة البترا', 'University of Petra'], ['جامعة فيلادلفيا', 'Philadelphia University'],
+  ['جامعة الشرق الأوسط', 'Middle East University'], ['جامعة الأميرة سمية للتكنولوجيا', 'Princess Sumaya University for Technology'],
+  ['جامعة الزرقاء', 'Zarqa University'], ['جامعة عمّان العربية', 'Amman Arab University'], ['جامعة العلوم الإسلامية العالمية', 'World Islamic Sciences and Education University'],
+  ['جامعة مادبا', 'American University of Madaba'], ['جامعة الأمير الحسين بن عبدالله الثاني', 'Prince Al-Hussein Bin Abdullah II Academy'],
+]
+
 export const FACULTIES = [
   { id: 'eng', ar: 'الهندسة', en: 'Engineering', area: 'eng' },
   { id: 'it', ar: 'تكنولوجيا المعلومات / الحاسوب', en: 'IT / Computer Science', area: 'comp' },

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
 import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age } from '../store.jsx'
-import { UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
+import { UNIVERSITIES, FACULTIES, GOVERNORATES, JO_UNIVERSITIES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
 import { putFile, delFile, openFile, fmtSize } from '../files.js'
@@ -29,7 +29,7 @@ export const PAGES1 = [
   { id: 'scan', fields: [] },
   { id: 'about', fields: ['nameAr', 'nameEn', 'nid', 'dob', 'gender'] },
   { id: 'contact', fields: ['phone', 'email', 'gov'] },
-  { id: 'study', fields: ['uni', 'faculty', 'major', 'year'] },
+  { id: 'study', fields: ['uni', 'uniOther', 'faculty', 'facultyOther', 'major', 'year'] },
   { id: 'docs', fields: ['cv', 'linkedin', 'github', 'portfolio'] },
   { id: 'final', fields: ['jordanian'] },
 ]
@@ -148,6 +148,12 @@ export default function StepDetails() {
             ))}
           </div>
         </Field>
+        {i.uni === 'other' && (
+          <Field id="uniOther" label={L('اسم جامعتك', 'Your university')} err={errors.uniOther} full>
+            <div className="input-ic"><School size={18} />{text('uniOther', { placeholder: L('ابحث أو اكتب اسم الجامعة', 'Search or type your university'), list: 'jo-unis', autoComplete: 'off' })}</div>
+            <datalist id="jo-unis">{JO_UNIVERSITIES.map(u => <option key={u[0]} value={L(u[0], u[1])} />)}</datalist>
+          </Field>
+        )}
         <Field id="faculty" label={L('الكلية', 'Faculty')} err={errors.faculty} full>
           <div className="fac-grid">
             {FACULTIES.map(f => {
@@ -162,6 +168,11 @@ export default function StepDetails() {
             })}
           </div>
         </Field>
+        {i.faculty === 'other' && (
+          <Field id="facultyOther" label={L('اسم الكلية', 'Faculty name')} err={errors.facultyOther} full>
+            <div className="input-ic"><School size={18} />{text('facultyOther', { placeholder: L('مثال: كلية الصيدلة', 'e.g. Faculty of Pharmacy'), autoComplete: 'off' })}</div>
+          </Field>
+        )}
         <Field id="major" label={L('التخصص', 'Major')} err={errors.major} full>
           <div className="input-ic">
             <BookMarked size={18} />
