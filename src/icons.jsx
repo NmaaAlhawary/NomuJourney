@@ -13,6 +13,8 @@ const MAP = {
   PlugZap, ChartSpline, Printer,
 }
 
+export const ICON_NAMES = Object.keys(MAP)
+
 export default function Icon({ name, size = 24, strokeWidth = 1.75, ...rest }) {
   const C = MAP[name] || Box
   return <C size={size} strokeWidth={strokeWidth} aria-hidden {...rest} />

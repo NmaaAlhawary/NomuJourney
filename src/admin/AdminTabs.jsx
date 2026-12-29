@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Copy, Check, Download, MessageCircle, Mail, Send, CalendarClock, Video, MapPin, Trash2, Trophy, Moon,
   UserPlus, RotateCcw, Save, History, StickyNote, Settings, Users, Armchair, Megaphone, Clock, Ban, X,
+  RefreshCw, ListChecks,
 } from 'lucide-react'
 import { Kpi, Bars } from './Shell.jsx'
 import { useApp } from '../store.jsx'
@@ -243,9 +244,10 @@ export function Interviews({ rows, onOpen, refresh }) {
 const LOG_META = {
   decision: [Check, 'قرار', 'Decision'], clear: [X, 'إلغاء قرار', 'Decision cleared'], bulk: [Users, 'قرار جماعي', 'Bulk decision'],
   note: [StickyNote, 'ملاحظة', 'Note'], interview: [CalendarClock, 'مقابلة', 'Interview'], 'interview-cancel': [Trash2, 'إلغاء مقابلة', 'Interview cancelled'],
-  message: [Send, 'رسالة', 'Message'], settings: [Settings, 'إعدادات', 'Settings'],
+  message: [Send, 'رسالة', 'Message'], settings: [Settings, 'إعدادات', 'Settings'], updated: [RefreshCw, 'تحديث من المتقدم', 'Applicant update'],
+  questions: [ListChecks, 'الأسئلة', 'Questions'],
 }
-const DEC_WORD = { accept: ['قبول', 'accept'], waitlist: ['انتظار', 'waitlist'], notnow: ['ليس هذه المرة', 'not now'] }
+const DEC_WORD = { accept: ['قبول', 'accept'], waitlist: ['انتظار', 'waitlist'], notnow: ['رفض', 'decline'], update: ['طلب تحديث', 'update request'] }
 
 export function Activity({ rows, ver, onOpen }) {
   const { L } = useApp()

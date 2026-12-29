@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
-import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age } from '../store.jsx'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2, FilePen } from 'lucide-react'
+import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age, UPDATE_FIELDS } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES, JO_UNIVERSITIES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
@@ -55,12 +55,12 @@ export default function StepDetails() {
   const next = () => {
     setTried(t => ({ ...t, [page.id]: true }))
     if (page.fields.some(k => all[k])) return bad()
-    if (page.id === 'about' && (readJSON(SUBMITTED) || []).some(x => x.nid === i.nid)) { setDup(true); return bad() }
+    if (page.id === 'about' && (readJSON(SUBMITTED) || []).some(x => x.nid === i.nid && x.ref !== S.editing?.ref)) { setDup(true); return bad() }
     if (pg < PAGES1.length - 1) return go(pg + 1)
     // last screen: jump back to the first screen that still has a problem
     const firstBad = PAGES1.findIndex(p => p.fields.some(k => all[k]))
     if (firstBad >= 0) { setTried(t => ({ ...t, [PAGES1[firstBad].id]: true })); return go(firstBad) }
-    nav('/apply/2')
+    nav(S.editing ? '/apply/3' : '/apply/2') // an update keeps the quiz answers and pathway
   }
   const titles = {
     scan: [<ScanLine key="i" size={22} />, L('امسح هويتك', 'Scan your ID'), L('أسرع طريقة — نعبّئ البيانات عنك', 'The fastest way — we fill it in for you')],
@@ -88,7 +88,8 @@ export default function StepDetails() {
           {page.id !== 'scan' && <p>{tSub}</p>}
         </div>
       </div>
-      <div className="p1-dots">{PAGES1.map((p, k) => <button key={p.id} type="button" aria-label={titles[p.id][1]} className={k < pg ? 'done' : k === pg ? 'cur' : ''} onClick={() => k < pg && go(k)} />)}</div>
+      <div className="p1-dots">{PAGES1.map((p, k) => <button key={p.id} type="button" aria-label={titles[p.id][1]} className={k < pg ? 'done' : k === pg ? 'cur' : ''} onClick={() => (k < pg || S.editing) && go(k)} />)}</div>
+      {S.editing && <EditBanner fields={S.editing.fields} page={page.id} go={id => go(PAGES1.findIndex(p => p.id === id))} />}
 
       <AnimatePresence mode="wait" custom={dir}>
         <motion.div key={page.id} initial={{ opacity: 0, x: (isAr ? -1 : 1) * dir * 36 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: (isAr ? 1 : -1) * dir * 36 }} transition={{ duration: 0.22 }}>
@@ -244,6 +245,19 @@ export default function StepDetails() {
         </button>
       </ActionBar>
     </>
+  )
+}
+
+// shown while an applicant updates a submitted application: what the team asked for, one tap to each screen
+function EditBanner({ fields, page, go }) {
+  const { L } = useApp()
+  const list = (fields || []).map(k => UPDATE_FIELDS.find(f => f[0] === k)).filter(Boolean)
+  return (
+    <div className="edit-banner">
+      <b><FilePen size={16} /> {L('تحديث طلبك', 'Updating your application')}</b>
+      {list.length ? <div className="eb-chips">{list.map(([k, ar, en, pid]) => <button type="button" key={k} className={pid === page ? 'on' : ''} onClick={() => go(pid)}>{L(ar, en)}</button>)}</div>
+        : <small>{L('عدّل ما تحتاج ثم أعد الإرسال.', 'Change what you need, then send it again.')}</small>}
+    </div>
   )
 }
 

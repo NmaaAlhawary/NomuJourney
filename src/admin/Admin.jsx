@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+  FilePen, Send as SendIc, Copy,
   LayoutDashboard, Users, Scale, Search, Download, X, Check, Clock, Ban, Flag, ShieldCheck, Armchair,
   AlertTriangle, Timer, UserCheck, ChevronDown, Sparkles, Phone, Lock, FileText, BriefcaseBusiness, CodeXml, Globe, Award, Eye,
   Mail, MessageCircle, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, StickyNote, Send, History, Settings, Megaphone,
   LayoutGrid, Hourglass, CircleCheck, ListChecks, Video, MapPin, Trash2,
 } from 'lucide-react'
 import Shell, { Kpi, Bars, LoginCard } from './Shell.jsx'
-import { useApp, AREAS } from '../store.jsx'
+import { useApp, AREAS, UPDATE_FIELDS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { allApplicants, saveDecision, saveDecisions, toCSV, getSettings, addNote, saveInterview, getLog } from './data.js'
+import Questions from './Questions.jsx'
 import { Seats, Ambassadors, Messages, Interviews, Activity, SettingsTab, download } from './AdminTabs.jsx'
 import { QUIZ } from '../data.js'
 import Icon from '../icons.jsx'
@@ -44,7 +46,8 @@ function AdminLogin({ onIn }) {
 const DEC_META = {
   accept: { icon: Check, ar: 'مقبول', en: 'Accepted', cls: 'ok' },
   waitlist: { icon: Clock, ar: 'انتظار', en: 'Waitlist', cls: 'warn' },
-  notnow: { icon: Ban, ar: 'ليس هذه المرة', en: 'Not this time', cls: 'muted' },
+  notnow: { icon: Ban, ar: 'مرفوض', en: 'Declined', cls: 'muted' },
+  update: { icon: FilePen, ar: 'بانتظار التحديث', en: 'Update requested', cls: 'info' },
   review: { icon: Flag, ar: 'مراجعة', en: 'Review', cls: 'danger' },
 }
 
@@ -68,6 +71,7 @@ function Dashboard({ onOut }) {
     ['seats', <LayoutGrid key="i" size={18} />, L('المقاعد والمسارات', 'Seats & pathways')],
     ['ambassadors', <Megaphone key="i" size={18} />, L('السفراء', 'Ambassadors')],
     ['messages', <Send key="i" size={18} />, L('الرسائل', 'Messages')],
+    ['questions', <ListChecks key="i" size={18} />, L('الأسئلة', 'Questions')],
     ['fairness', <Scale key="i" size={18} />, L('العدالة', 'Fairness')],
     ['activity', <History key="i" size={18} />, L('سجل النشاط', 'Activity log')],
     ['settings', <Settings key="i" size={18} />, L('الإعدادات', 'Settings')],
@@ -85,11 +89,12 @@ function Dashboard({ onOut }) {
       {tab === 'ambassadors' && <Ambassadors rows={rows} go={go} />}
       {tab === 'messages' && <Messages rows={rows} refresh={refresh} />}
       {tab === 'fairness' && <Fairness rows={rows} />}
+      {tab === 'questions' && <Questions rows={rows} />}
       {tab === 'activity' && <Activity rows={rows} ver={ver} onOpen={openFrom} />}
       {tab === 'settings' && <SettingsTab refresh={refresh} />}
       <AnimatePresence>
         {current && <Drawer key="drawer" a={current} order={order} cfg={cfg} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
-          onDecide={(d, note) => { saveDecision(current.id, d, note); refresh() }} lang={S.lang} />}
+          onDecide={(d, note, fields) => { saveDecision(current.id, d, note, false, fields); refresh() }} lang={S.lang} />}
       </AnimatePresence>
     </Shell>
   )
@@ -294,7 +299,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
         <label className="search"><Search size={16} /><input placeholder={L('بحث بالاسم، الرقم الوطني، الهاتف، البريد، رمز السفير…', 'Search name, national ID, phone, email, ambassador…')} value={q} onChange={e => setQ(e.target.value)} /></label>
         <Select value={uni} onChange={setUni} all={L('كل الجامعات', 'All universities')} options={['ttu', 'mutah', 'ahu'].map(u => [u, uniName(u, L)])} />
         <Select value={path} onChange={setPath} all={L('كل المسارات', 'All pathways')} options={Object.keys(PATHWAYS).map(k => [k, pw(k).name])} />
-        <Select value={status} onChange={setStatus} all={L('كل الحالات', 'All statuses')} options={[['review', L('بحاجة لمراجعة', 'Needs review')], ['undecided', L('بلا قرار', 'Undecided')], ['accept', L('مقبول', 'Accepted')], ['waitlist', L('انتظار', 'Waitlist')], ['notnow', L('ليس هذه المرة', 'Not this time')]]} />
+        <Select value={status} onChange={setStatus} all={L('كل الحالات', 'All statuses')} options={[['review', L('بحاجة لمراجعة', 'Needs review')], ['undecided', L('بلا قرار', 'Undecided')], ['accept', L('مقبول', 'Accepted')], ['waitlist', L('انتظار', 'Waitlist')], ['notnow', L('مرفوض', 'Declined')], ['update', L('بانتظار التحديث', 'Update requested')]]} />
         <Select value={sort} onChange={setSort} options={[['score', L('الترتيب: النقاط', 'Sort: score')], ['sprint', L('الترتيب: التحدي', 'Sort: sprint')], ['waiting', L('الترتيب: الأطول انتظاراً', 'Sort: waiting longest')], ['new', L('الترتيب: الأحدث', 'Sort: newest')]]} />
       </div>
       {more && (
@@ -502,7 +507,7 @@ function Timeline({ a, cfg }) {
     [a.submittedAt.slice(0, 10), L('قدّم الطلب', 'Applied'), true],
     [null, L(`تحدّي البداية: ${a.sprint}/7 أيام`, `Starter Sprint: ${a.sprint}/7 days`), a.sprint > 0],
     ...(a.interview ? [[a.interview.date, L('مقابلة', 'Interview'), a.interview.date <= new Date().toISOString().slice(0, 10)]] : []),
-    ...getLog().filter(e => e.id === a.id && e.type === 'decision').reverse().map(e => [e.at.slice(0, 10), L(`قرار: ${DEC_META[e.detail]?.ar || e.detail}`, `Decision: ${DEC_META[e.detail]?.en || e.detail}`) + ` · ${e.by}`, true]),
+    ...getLog().filter(e => e.id === a.id && (e.type === 'decision' || e.type === 'updated')).reverse().map(e => [e.at.slice(0, 10), e.type === 'updated' ? L('حدّث المتقدم طلبه', 'Applicant updated the application') : L(`قرار: ${DEC_META[e.detail]?.ar || e.detail}`, `Decision: ${DEC_META[e.detail]?.en || e.detail}`) + ` · ${e.by}`, true]),
     [due, a.decision ? L('أُبلغ بالنتيجة', 'Result sent') : L('آخر موعد للقرار', 'Decision due'), !!a.decision],
   ]
   return (
@@ -517,8 +522,9 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
   const { L, pw, isAr } = useApp()
   const [note, setNote] = useState(a.decision?.note || '')
   const [dtab, setDtab] = useState('sum')
+  const [upd, setUpd] = useState(null) // fields picked for an update request, while the panel is open
   // the panel stays open while moving between applicants; only its content changes
-  useEffect(() => { setNote(a.decision?.note || '') }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setNote(a.decision?.note || ''); setUpd(null) }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const idx = order.indexOf(a.id)
   const prev = idx > 0 ? order[idx - 1] : null, next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null
   useEffect(() => {
@@ -619,15 +625,64 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
 
         <div className="drawer-foot">
           <textarea placeholder={L('ملاحظة للقرار (اختياري)', 'Decision note (optional)')} value={note} onChange={e => setNote(e.target.value)} rows={2} />
-          <div className="dec-btns">
-            <button className={`dec ok ${a.decision?.decision === 'accept' ? 'on' : ''}`} onClick={() => onDecide('accept', note)}><Check size={16} /> {L('قبول', 'Accept')}</button>
-            <button className={`dec warn ${a.decision?.decision === 'waitlist' ? 'on' : ''}`} onClick={() => onDecide('waitlist', note)}><Clock size={16} /> {L('انتظار', 'Waitlist')}</button>
-            <button className={`dec muted ${a.decision?.decision === 'notnow' ? 'on' : ''}`} onClick={() => onDecide('notnow', note)}><Ban size={16} /> {L('ليس الآن', 'Not now')}</button>
-          </div>
-          {a.decision && <button className="text-btn center" onClick={() => onDecide(null)}>{L('إلغاء القرار', 'Clear decision')}</button>}
+          {upd ? (
+            <div className="upd-box">
+              <b><FilePen size={16} /> {L('ما الذي يحتاج تحديثاً؟', 'What needs updating?')}</b>
+              <div className="upd-fields">
+                {UPDATE_FIELDS.map(([k, ar, en]) => (
+                  <label key={k} className={upd.includes(k) ? 'on' : ''}>
+                    <input type="checkbox" checked={upd.includes(k)} onChange={() => setUpd(u => u.includes(k) ? u.filter(x => x !== k) : [...u, k])} />
+                    {upd.includes(k) ? <Check size={14} strokeWidth={3} /> : null}{L(ar, en)}
+                  </label>
+                ))}
+              </div>
+              <small className="dash-muted">{L('اكتب للمتقدم ما المطلوب بالتحديد في الملاحظة أعلاه — ستصله مع الرابط.', 'Tell the applicant exactly what to change in the note above — it is sent with the link.')}</small>
+              <div className="upd-actions">
+                <button className="text-btn" onClick={() => setUpd(null)}>{L('إلغاء', 'Cancel')}</button>
+                <button className="btn btn-primary" disabled={!upd.length} onClick={() => { onDecide('update', note, upd); setUpd(null) }}><SendIc size={16} /> {L('إعادة الطلب للتحديث', 'Send back for update')}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="dec-btns four">
+              <button className={`dec ok ${a.decision?.decision === 'accept' ? 'on' : ''}`} onClick={() => onDecide('accept', note)}><Check size={16} /> {L('قبول', 'Accept')}</button>
+              <button className={`dec warn ${a.decision?.decision === 'waitlist' ? 'on' : ''}`} onClick={() => onDecide('waitlist', note)}><Clock size={16} /> {L('انتظار', 'Waitlist')}</button>
+              <button className={`dec bad ${a.decision?.decision === 'notnow' ? 'on' : ''}`} onClick={() => onDecide('notnow', note)}><Ban size={16} /> {L('رفض', 'Decline')}</button>
+              <button className={`dec info ${a.decision?.decision === 'update' ? 'on' : ''}`} onClick={() => setUpd(a.decision?.fields || [])}><FilePen size={16} /> {L('طلب تحديث', 'Request update')}</button>
+            </div>
+          )}
+          {a.decision && !upd && <Notify a={a} />}
+          {a.decision && !upd && <button className="text-btn center" onClick={() => onDecide(null)}>{L('إلغاء القرار', 'Clear decision')}</button>}
         </div>
       </motion.aside>
     </>
+  )
+}
+
+// tell the applicant about the decision: WhatsApp or email, with a link to their status page
+function Notify({ a }) {
+  const { L } = useApp()
+  const d = a.decision.decision
+  const first = L(a.info.nameAr, a.info.nameEn).split(' ')[0]
+  const link = `${location.origin}${location.pathname}#/status?ref=${a.ref}`
+  const fields = (a.decision.fields || []).map(k => UPDATE_FIELDS.find(f => f[0] === k)).filter(Boolean)
+  const note = a.decision.note ? `\n\n${a.decision.note}` : ''
+  const msg = {
+    accept: L(`مبارك ${first}! تم قبولك في برنامج نمو الغرير على HTUx (${a.ref}). تفاصيل البداية هنا: ${link}`, `Congratulations ${first}! You have been accepted to Nomu AlGhurair on HTUx (${a.ref}). Next steps: ${link}`),
+    waitlist: L(`مرحباً ${first}، طلبك (${a.ref}) على قائمة الانتظار لبرنامج نمو. سنبلغك فور توفر مقعد: ${link}`, `Hi ${first}, your application (${a.ref}) is on the Nomu waiting list. We will tell you as soon as a seat opens: ${link}`),
+    notnow: L(`مرحباً ${first}، شكراً لتقديمك على برنامج نمو (${a.ref}). للأسف لم يتم قبولك في هذه الدورة، ونشجعك على التقديم في الدورة القادمة.`, `Hi ${first}, thank you for applying to Nomu (${a.ref}). Unfortunately you were not accepted this intake — we encourage you to apply again next time.`),
+    update: L(`مرحباً ${first}، طلبك على برنامج نمو (${a.ref}) يحتاج تحديثاً قبل المراجعة: ${fields.map(f => f[1]).join('، ')}.${note}\n\nحدّث طلبك من هنا: ${link}`, `Hi ${first}, your Nomu application (${a.ref}) needs an update before review: ${fields.map(f => f[2]).join(', ')}.${note}\n\nUpdate it here: ${link}`),
+  }[d]
+  if (!msg) return null
+  const subject = L('برنامج نمو الغرير — تحديث على طلبك', 'Nomu AlGhurair — an update on your application')
+  return (
+    <div className="notify">
+      <span>{d === 'update' ? L('أرسل الرابط للمتقدم:', 'Send the link to the applicant:') : L('أبلغ المتقدم:', 'Tell the applicant:')}</span>
+      {a.demo ? <small className="dash-muted">{L('بيانات مثال — لا يوجد تواصل حقيقي', 'Example data — no real contact')}</small> : <>
+        {a.info.phone && <a className="nt wa" href={`https://wa.me/962${a.info.phone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>}
+        {a.info.email && <a className="nt" href={`mailto:${a.info.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`}><Mail size={15} /> {L('بريد', 'Email')}</a>}
+        {d === 'update' && <button className="nt" onClick={() => navigator.clipboard?.writeText(link)}><Copy size={15} /> {L('نسخ الرابط', 'Copy link')}</button>}
+      </>}
+    </div>
   )
 }
 

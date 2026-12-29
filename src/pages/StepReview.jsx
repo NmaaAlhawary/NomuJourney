@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Pencil, Check, Send, UserRound, Compass, FileText, Loader2 } from 'lucide-react'
 import { useApp, rankPathways, age, readJSON, writeJSON, SUBMITTED, YEARS, blankApp, toUrl } from '../store.jsx'
 import { claimFiles, openFile } from '../files.js'
+import { resubmit } from '../admin/data.js'
 import Icon from '../icons.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
@@ -22,8 +23,10 @@ export default function StepReview() {
   const [sending, setSending] = useState(false)
   const submit = async () => {
     setSending(true)
-    const ref = 'NOMU-26-' + Math.random().toString(36).slice(2, 7).toUpperCase()
-    const docs = [i.cv, ...(i.certs || [])].filter(Boolean)
+    const editing = S.editing?.ref
+    const ref = editing || 'NOMU-26-' + Math.random().toString(36).slice(2, 7).toUpperCase()
+    // only new uploads are still drafts; files kept from the original application already belong to it
+    const docs = [i.cv, ...(i.certs || [])].filter(d => d && String(d.key).startsWith('draft/'))
     let moved = {}
     try { moved = await claimFiles(docs.map(d => d.key), ref) } catch (e) { console.error(e) }
     const re = d => d && ({ ...d, key: moved[d.key] || d.key })
@@ -33,6 +36,7 @@ export default function StepReview() {
       quiz: { answers: S.answers, suggested: answered ? ranked.slice(0, 2) : null },
       pathway: S.chosen, pathwayName: PATHWAYS[S.chosen].en.name, consents: c,
     }
+    if (editing && resubmit(editing, { nid: i.nid, ...record })) { set({ ...blankApp(), last: { ...record, updated: true } }); return nav('/done') }
     writeJSON(SUBMITTED, [...(readJSON(SUBMITTED) || []), { nid: i.nid, ...record }])
     set({ ...blankApp(), last: record })
     nav('/done')

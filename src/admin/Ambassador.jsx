@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket } from 'lucide-react'
-import Shell, { Kpi, Bars, LoginCard } from './Shell.jsx'
+import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket, Link2, TrendingUp } from 'lucide-react'
+import Shell, { Kpi, CountUp, Bars, LoginCard } from './Shell.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
 import { allApplicants, AMBASSADORS } from './data.js'
@@ -49,7 +49,8 @@ function AmbDashboard({ code, onOut }) {
   }).sort((a, b) => b.n - a.n || b.done - a.done)
   const rank = board.findIndex(b => b.code === code) + 1
 
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {} }
+  const copy = async (what = 'link') => { try { await navigator.clipboard.writeText(what === 'code' ? code : link); setCopied(what); setTimeout(() => setCopied(false), 1500) } catch {} }
+  const ahead = rank > 1 ? board[rank - 2].n - mine.length + 1 : 0
   const shareMsg = L(`قدّم على برنامج نمو الغرير على HTUx — 10 مسارات تقنية مجانية. استخدم رابطي: ${link}`, `Apply to Nomu AlGhurair on HTUx — 10 free tech pathways. Use my link: ${link}`)
   const nudge = a => `https://wa.me/962${a.info.phone}?text=${encodeURIComponent(L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference`))}`
 
@@ -65,19 +66,30 @@ function AmbDashboard({ code, onOut }) {
         <>
           <div className="dash-head"><h1>{L('أهلاً بك، سفيرنا', 'Welcome, ambassador')}</h1><p>{L('تابع من قدّم برمزك، ومن توقف عن تحدّي البداية.', 'See who applied with your code and who has gone quiet in the sprint.')}</p></div>
 
-          <section className="ref-card">
-            <div className="ref-main">
-              <span className="ref-ic"><Ticket size={22} /></span>
-              <div>
-                <small>{L('رمزك', 'Your code')}</small>
-                <b dir="ltr">{code}</b>
+          <section className="ref-card2">
+            <img className="rc-mark" src={`${import.meta.env.BASE_URL}htux-x.png`} alt="" aria-hidden />
+            <div className="rc-top">
+              <div className="rc-code">
+                <small><Ticket size={14} /> {L('رمز الإحالة الخاص بك', 'Your referral code')}</small>
+                <button className="rc-codebtn" onClick={() => copy('code')} title={L('نسخ الرمز', 'Copy code')}>
+                  <b dir="ltr">{code}</b>{copied === 'code' ? <Check size={18} /> : <Copy size={18} />}
+                </button>
               </div>
-              <span className="ref-rank"><Trophy size={15} /> #{rank} {L(`من ${AMBASSADORS.length}`, `of ${AMBASSADORS.length}`)}</span>
+              <div className="rc-rank">
+                <span className="rc-rank-ic"><Trophy size={22} /></span>
+                <div>
+                  <b><bdi dir="ltr">#<CountUp value={rank} /></bdi> <small>{L(`من ${AMBASSADORS.length}`, `of ${AMBASSADORS.length}`)}</small></b>
+                  <span>{rank === 1 ? L('أنت في الصدارة!', 'You are top of the board!') : <><TrendingUp size={13} /> {L(`${ahead} متقدّم/ة للمركز #${rank - 1}`, `${ahead} more to reach #${rank - 1}`)}</>}</span>
+                </div>
+              </div>
             </div>
-            <div className="ref-link">
-              <span dir="ltr">{link.replace(/^https?:\/\//, '')}</span>
-              <button className="btn btn-white btn-sm" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? L('تم النسخ', 'Copied') : L('نسخ الرابط', 'Copy link')}</button>
-              <a className="btn btn-white btn-sm" href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`} target="_blank" rel="noreferrer"><Send size={15} /> WhatsApp</a>
+            <div className="rc-share">
+              <div className="rc-link">
+                <Link2 size={17} />
+                <span dir="ltr">{link.replace(/^https?:\/\//, '')}</span>
+                <button onClick={() => copy('link')}>{copied === 'link' ? <Check size={15} /> : <Copy size={15} />} {copied === 'link' ? L('تم النسخ', 'Copied') : L('نسخ الرابط', 'Copy link')}</button>
+              </div>
+              <a className="rc-wa" href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> {L('مشاركة عبر واتساب', 'Share on WhatsApp')}</a>
             </div>
           </section>
 
@@ -137,8 +149,10 @@ function AmbDashboard({ code, onOut }) {
             {board.slice(0, 15).map((b, i) => (
               <div className={`board-row ${b.code === code ? 'me' : ''}`} key={b.code}>
                 <span className={`b-rank r${i + 1}`}>{i + 1}</span>
-                <b dir="ltr">{b.code}</b>
-                <span className="b-uni">{{ ttu: 'TTU', mutah: 'Mutah', ahu: 'AHU' }[b.uni]}</span>
+                <span className="b-who">
+                  <span className={`b-av ${b.gender}`}>{L(b.nameAr, b.nameEn).trim()[0]}</span>
+                  <span className="b-name"><b>{L(b.nameAr, b.nameEn)}{b.code === code && <em>{L('أنت', 'You')}</em>}</b><small><bdi dir="ltr">{b.code}</bdi> · {L(UNIVERSITIES.find(u => u.id === b.uni)?.ar, UNIVERSITIES.find(u => u.id === b.uni)?.en.replace(/ \(.*\)$/, ''))}</small></span>
+                </span>
                 <span className="b-bar"><i style={{ width: `${(b.n / Math.max(1, board[0].n)) * 100}%` }} /></span>
                 <span className="b-n">{b.n} <small>{L('متقدم', 'apps')}</small></span>
                 <span className="b-done">{b.done} <small>{L('أنهوا', 'done')}</small></span>
