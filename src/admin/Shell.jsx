@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogOut, Info } from 'lucide-react'
 import { Logos, BrandSwitch, LangButton } from '../components/Header.jsx'
@@ -39,9 +40,38 @@ export function Kpi({ icon, value, label, tone }) {
   return (
     <div className={`kpi ${tone || ''}`}>
       <span className="kpi-ic">{icon}</span>
-      <div><b><bdi dir="ltr">{value}</bdi></b><span>{label}</span></div>
+      <div><b><bdi dir="ltr"><CountUp value={value} /></bdi></b><span>{label}</span></div>
     </div>
   )
+}
+
+// Counts every number inside a value up from zero ("20%", "1/1050", "4,000"), eased, when it first shows or changes
+export function CountUp({ value, ms = 1100 }) {
+  const str = String(value ?? '')
+  const [t, setT] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0))
+  const from = useRef(str)
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setT(1); return }
+    let raf, start
+    setT(0)
+    const tick = now => {
+      start ??= now
+      const k = Math.min(1, (now - start) / ms)
+      setT(1 - Math.pow(1 - k, 3))
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = str
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [str, ms])
+  const old = from.current === str ? [] : (from.current.match(/\d[\d,]*(\.\d+)?/g) || [])
+  let i = 0
+  return str.replace(/\d[\d,]*(\.\d+)?/g, m => {
+    const end = parseFloat(m.replace(/,/g, '')), beg = parseFloat((old[i++] || '0').replace(/,/g, '')) || 0
+    const dec = (m.split('.')[1] || '').length
+    const v = beg + (end - beg) * t
+    const out = dec ? v.toFixed(dec) : String(Math.round(v))
+    return m.includes(',') ? Number(out).toLocaleString('en-US', { minimumFractionDigits: dec }) : out
+  })
 }
 
 // Horizontal bars: label · bar · value. Optional per-row colour (identity), hover tooltip and click-through.

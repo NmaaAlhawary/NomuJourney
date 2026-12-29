@@ -25,8 +25,21 @@ export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...(readJSON(SETTINGS) 
 export const saveSettings = patch => { writeJSON(SETTINGS, { ...getSettings(), ...patch }); logEvent('settings', null, Object.keys(patch).join(', ')) }
 export const SEATS_PER_UNI = 350
 export const UNI_PREFIX = { ttu: 'TTU', mutah: 'MUT', ahu: 'AHU' }
-export const AMBASSADORS = Object.entries(UNI_PREFIX).flatMap(([uni, p]) =>
-  Array.from({ length: 10 }, (_, i) => ({ code: `${p}-${String(i + 1).padStart(2, '0')}`, uni })))
+// example ambassadors: one named student per code (fixed, so names never change between visits)
+const AMB_F_AR = ['ريم', 'جود', 'لمى', 'سلمى', 'غدير', 'ديما', 'رغد', 'هيا', 'ألاء', 'ياسمين', 'روان', 'لين', 'حلا', 'تالا', 'نادين']
+const AMB_F_EN = ['Reem', 'Joud', 'Lama', 'Salma', 'Ghadeer', 'Dima', 'Raghad', 'Haya', 'Alaa', 'Yasmeen', 'Rawan', 'Leen', 'Hala', 'Tala', 'Nadeen']
+const AMB_M_AR = ['طارق', 'فارس', 'نزار', 'رامي', 'وسيم', 'آدم', 'كرم', 'إياد', 'مالك', 'عدي', 'هاشم', 'جهاد', 'أيمن', 'منذر', 'شادي']
+const AMB_M_EN = ['Tareq', 'Fares', 'Nizar', 'Rami', 'Waseem', 'Adam', 'Karam', 'Iyad', 'Malek', 'Odai', 'Hashem', 'Jihad', 'Ayman', 'Munther', 'Shadi']
+const AMB_L_AR = ['الزعبي', 'البطاينة', 'الشرع', 'العجارمة', 'الكركي', 'المعايطة', 'الفايز', 'الدعجة', 'الحمايدة', 'الطويسي', 'الربيحات', 'الشوبكي', 'القضاة']
+const AMB_L_EN = ['Zoubi', 'Btoush', 'Sharaa', 'Ajarmeh', 'Karaki', 'Maaytah', 'Fayez', 'Daajeh', 'Hamaideh', 'Twaissi', 'Rbeihat', 'Shobaki', 'Qudah']
+export const AMBASSADORS = Object.entries(UNI_PREFIX).flatMap(([uni, p], u) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const n = u * 10 + i, f = n % 2 === 0, k = (n * 7) % 15, l = (n * 5 + u) % 13
+    return {
+      code: `${p}-${String(i + 1).padStart(2, '0')}`, uni, gender: f ? 'f' : 'm',
+      nameAr: `${(f ? AMB_F_AR : AMB_M_AR)[k]} ${AMB_L_AR[l]}`, nameEn: `${(f ? AMB_F_EN : AMB_M_EN)[k]} ${AMB_L_EN[l]}`,
+    }
+  }))
 
 // ---------- seeded example applicants ----------
 function rng(seed) {
@@ -44,6 +57,7 @@ const FACS = ['eng', 'eng', 'it', 'it', 'biz', 'sci', 'arts']
 const YEARS = ['3', '4', '4', '5', 'grad', 'grad']
 
 let _demo
+export const resetDemo = () => { _demo = null }
 export function demoApplicants() {
   if (_demo) return _demo
   const r = rng(2026)
@@ -53,7 +67,12 @@ export function demoApplicants() {
     const f = r() < 0.55
     const fi = Math.floor(r() * 15), li = Math.floor(r() * 12)
     const uni = pick(UNIS)
-    const answers = QUIZ.map(() => Math.floor(r() * 4))
+    const answers = QUIZ.map((q, i) => {
+      const w = q.opts.map((_, j) => i === 4 ? (j === 1 ? 9 : 1) : 1 + ((i * 3 + j * 5) % 4))
+      let x = r() * w.reduce((a, b) => a + b, 0), j = 0
+      while (j < w.length - 1 && (x -= w[j]) > 0) j++
+      return j
+    })
     const faculty = pick(FACS)
     const ranked = rankPathways(answers, faculty)
     const chosen = r() < 0.75 ? ranked[0].k : pick(Object.keys(PATHWAYS))
@@ -133,9 +152,9 @@ export function logEvent(type, id, detail = '') {
 }
 export const getLog = () => readJSON(LOG) || []
 
-export function saveDecision(id, decision, note = '', silent) {
+export function saveDecision(id, decision, note = '', silent, fields) {
   const dec = readJSON(DECISIONS) || {}
-  if (decision) dec[id] = { decision, note, by: staff(), at: new Date().toISOString() }
+  if (decision) dec[id] = { decision, note, ...(fields ? { fields } : {}), by: staff(), at: new Date().toISOString() }
   else delete dec[id]
   writeJSON(DECISIONS, dec)
   if (!silent) logEvent(decision ? 'decision' : 'clear', id, decision || '')
@@ -164,4 +183,21 @@ export function toCSV(rows) {
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`
   const lines = rows.map(a => [a.ref, a.info.nameAr, a.info.nameEn, a.info.nid, a.info.gender, a.info.phone ? '+962' + a.info.phone : '', a.info.email, a.info.uni, a.info.faculty, a.info.year, a.info.gov, PATHWAYS[a.pathway].en.name, a.info.referral, a.info.cv?.name, a.info.linkedin, a.info.github, a.info.portfolio, (a.info.certs || []).map(c => c.name).join('; '), a.sprint, a.s.total, a.s.suggest, a.decision?.decision || '', a.demo ? 'yes' : 'no'].map(esc).join(','))
   return '﻿' + [head.join(','), ...lines].join('\n')
+}
+
+// applicant side: look up the decision for a submitted application by its reference number
+export function decisionForRef(ref) {
+  const list = readJSON(SUBMITTED) || [], i = list.findIndex(x => x.ref === ref)
+  if (i < 0) return null
+  return { rec: list[i], id: `R${i + 1}`, decision: (readJSON(DECISIONS) || {})[`R${i + 1}`] || null }
+}
+// applicant re-submitted after an update request: replace the record, clear the request, log it
+export function resubmit(ref, record) {
+  const list = readJSON(SUBMITTED) || [], i = list.findIndex(x => x.ref === ref)
+  if (i < 0) return false
+  list[i] = { ...list[i], ...record, ref, submittedAt: list[i].submittedAt, updatedAt: new Date().toISOString() }
+  writeJSON(SUBMITTED, list)
+  const dec = readJSON(DECISIONS) || {}; delete dec[`R${i + 1}`]; writeJSON(DECISIONS, dec)
+  const log = readJSON(LOG) || []; log.unshift({ type: 'updated', id: `R${i + 1}`, detail: '', by: 'applicant', at: new Date().toISOString() }); writeJSON(LOG, log.slice(0, 500))
+  return list[i]
 }

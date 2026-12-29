@@ -117,3 +117,14 @@ export const AREAS = {
   comp: ['الحوسبة والمعلوماتية', 'Computing & Informatics'],
   eng: ['الهندسة', 'Engineering'],
 }
+
+// what the selection team can send an application back for; `page` is the application screen to open
+export const UPDATE_FIELDS = [
+  ['id', 'صورة الهوية', 'ID photo', 'scan'],
+  ['personal', 'البيانات الشخصية', 'Personal details', 'about'],
+  ['contact', 'الهاتف والبريد', 'Phone and email', 'contact'],
+  ['study', 'بيانات الدراسة', 'Study details', 'study'],
+  ['cv', 'السيرة الذاتية', 'CV', 'docs'],
+  ['links', 'LinkedIn وGitHub ومعرض الأعمال', 'LinkedIn, GitHub, portfolio', 'docs'],
+  ['certs', 'الشهادات', 'Certificates', 'docs'],
+]

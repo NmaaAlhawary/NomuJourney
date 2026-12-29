@@ -45,7 +45,7 @@ export default function Done() {
           <motion.div className="done-tick" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.15 }}>
             <Check size={44} strokeWidth={3} />
           </motion.div>
-          <h1>{L(`تم استلام طلبك يا ${first}!`, `You’re in the running, ${first}!`)}</h1>
+          <h1>{r.updated ? L(`تم تحديث طلبك يا ${first}!`, `Your application is updated, ${first}!`) : L(`تم استلام طلبك يا ${first}!`, `You’re in the running, ${first}!`)}</h1>
           <p className="muted">{L('احتفظ برقم طلبك للمتابعة', 'Keep your reference number')}</p>
           <button className="ref" onClick={copy} dir="ltr">{r.ref} {copied ? <Check size={18} /> : <Copy size={18} />}</button>
 

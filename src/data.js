@@ -54,7 +54,7 @@ export const PATHWAYS = {
 
 // 8 interest questions — about what the applicant enjoys, never grades.
 // Each option adds points: 2 = strong signal, 1 = light signal.
-export const QUIZ = [
+export const QUIZ_DEFAULT = [
   {
     ar: 'عندك عصر فاضي… شو بتختار تعمل؟', en: 'A free afternoon… what would you rather do?',
     opts: [
@@ -128,6 +128,21 @@ export const QUIZ = [
     ],
   },
 ];
+
+// The quiz can be edited from the admin dashboard; an edited copy lives in this browser (no backend yet).
+// `QUIZ` is a live binding: every module that imports it sees the saved version.
+const QUIZ_KEY = 'nomu-quiz-v1'
+function loadQuiz() {
+  try { const q = JSON.parse(localStorage.getItem(QUIZ_KEY)); if (Array.isArray(q) && q.length) return q } catch { /* use the default */ }
+  return QUIZ_DEFAULT
+}
+export let QUIZ = loadQuiz()
+export function saveQuiz(q) {
+  QUIZ = q || QUIZ_DEFAULT
+  try { q ? localStorage.setItem(QUIZ_KEY, JSON.stringify(q)) : localStorage.removeItem(QUIZ_KEY) } catch { /* private mode */ }
+}
+export const quizEdited = () => { try { return !!localStorage.getItem(QUIZ_KEY) } catch { return false } }
+
 
 export const UNIVERSITIES = [
   { id: 'ahu', ar: 'جامعة الحسين بن طلال', en: 'Al-Hussein Bin Talal University (AHU)' },
