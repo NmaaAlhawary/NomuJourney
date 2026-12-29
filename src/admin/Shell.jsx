@@ -44,21 +44,26 @@ export function Kpi({ icon, value, label, tone }) {
   )
 }
 
-// Single-series horizontal bars: label · bar · value (ink text, one hue)
-export function Bars({ rows, max, suffix = '', target }) {
+// Horizontal bars: label · bar · value. Optional per-row colour (identity), hover tooltip and click-through.
+export function Bars({ rows, max, suffix = '', target, total }) {
   const m = max || Math.max(1, ...rows.map(r => r.value))
   return (
     <div className="hbars">
-      {rows.map(r => (
-        <div className="hbar" key={r.label} title={`${r.label}: ${r.value}${suffix}`}>
-          <span className="hb-label">{r.label}</span>
-          <span className="hb-track">
-            <i style={{ width: `${(r.value / m) * 100}%` }} />
-            {target != null && <u style={{ insetInlineStart: `${(target / m) * 100}%` }} />}
-          </span>
-          <span className="hb-val">{r.value}{suffix}</span>
-        </div>
-      ))}
+      {rows.map(r => {
+        const Tag = r.onClick ? 'button' : 'div'
+        const share = total ? ` · ${Math.round((r.value / total) * 100)}%` : ''
+        return (
+          <Tag type={r.onClick ? 'button' : undefined} className={`hbar ${r.onClick ? 'click' : ''}`} key={r.label} onClick={r.onClick} style={r.color ? { '--bar': r.color } : undefined}>
+            <span className="hb-label">{r.dot && <i className="hb-dot" style={{ background: r.color }} />}{r.label}</span>
+            <span className="hb-track">
+              <i style={{ width: `${(r.value / m) * 100}%` }} />
+              {target != null && <u style={{ insetInlineStart: `${(target / m) * 100}%` }} />}
+              <em className="hb-tip"><b>{r.value}{suffix}</b>{share}{r.tip ? ` · ${r.tip}` : ''}</em>
+            </span>
+            <span className="hb-val">{r.value}{suffix}</span>
+          </Tag>
+        )
+      })}
     </div>
   )
 }
