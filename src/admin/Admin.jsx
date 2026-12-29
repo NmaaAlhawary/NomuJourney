@@ -88,7 +88,7 @@ function Dashboard({ onOut }) {
       {tab === 'activity' && <Activity rows={rows} ver={ver} onOpen={openFrom} />}
       {tab === 'settings' && <SettingsTab refresh={refresh} />}
       <AnimatePresence>
-        {current && <Drawer key={current.id} a={current} order={order} cfg={cfg} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
+        {current && <Drawer key="drawer" a={current} order={order} cfg={cfg} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
           onDecide={(d, note) => { saveDecision(current.id, d, note); refresh() }} lang={S.lang} />}
       </AnimatePresence>
     </Shell>
@@ -517,6 +517,8 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
   const { L, pw, isAr } = useApp()
   const [note, setNote] = useState(a.decision?.note || '')
   const [dtab, setDtab] = useState('sum')
+  // the panel stays open while moving between applicants; only its content changes
+  useEffect(() => { setNote(a.decision?.note || '') }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const idx = order.indexOf(a.id)
   const prev = idx > 0 ? order[idx - 1] : null, next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null
   useEffect(() => {
@@ -561,7 +563,7 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
             <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? 'on' : ''} onClick={() => setDtab(k)}>{t}</button>
           ))}
         </div>
-        <div className="drawer-body">
+        <motion.div className="drawer-body" key={a.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
           {dtab === 'sum' && <>
             <div className="d-summary">
               <div className={`d-ring ${a.s.total >= cfg.acceptAt ? 'hi' : a.s.total >= cfg.waitlistAt ? 'mid' : 'lo'}`} style={{ '--p': a.s.total }}><b>{a.s.total}</b><small>/100</small></div>
@@ -613,7 +615,7 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
             <h4>{L('الخط الزمني', 'Timeline')}</h4>
             <Timeline a={a} cfg={cfg} />
           </>}
-        </div>
+        </motion.div>
 
         <div className="drawer-foot">
           <textarea placeholder={L('ملاحظة للقرار (اختياري)', 'Decision note (optional)')} value={note} onChange={e => setNote(e.target.value)} rows={2} />
