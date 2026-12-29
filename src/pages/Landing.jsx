@@ -100,7 +100,7 @@ export default function Landing() {
             </button>
           </motion.div>
         </div>
-        <span className="journey-node gutter-node" ref={jp(0)} aria-hidden><ScanLine size={20} /></span>
+        <span className="journey-node gutter-node" ref={jp(0)} aria-hidden><img className="node-x" src={`${base}htux-x.png`} alt="" /></span>
       </section>
 
       {/* ---------- Story (htux.org intro) ---------- */}
@@ -154,7 +154,6 @@ export default function Landing() {
             <h2>{L('خطوات الإلتحاق', 'Steps to join')}</h2>
             <div className="steps-head-row">
               <p>{L('خمس خطوات من إنشاء الحساب حتى بدء رحلتك التعلمية. ابدأ هنا بطلب قصير: امسح هويتك، اكتشف مسارك، ثم راجع وأرسل.', 'Five steps from creating your account to starting your learning journey. Start here with a short application: scan your ID, find your pathway, then review and submit.')}</p>
-              <Link to="/apply/1" className="btn btn-primary">{applyLabel} <Arrow size={18} /></Link>
             </div>
           </motion.div>
           <ol className="steps6">
@@ -193,7 +192,7 @@ export default function Landing() {
       {/* ---------- الأرقام ---------- */}
       <section className="section numbers-sec">
         <div className="wrap">
-          <LineTitle joined ringRef={jp(5)} endRef={dropP.a}>{L('نمو بالأرقام', 'Nomu in numbers')}</LineTitle>
+          <LineTitle joined bare ringRef={jp(5)} endRef={dropP.a}>{L('نمو بالأرقام', 'Nomu in numbers')}</LineTitle>
           <div className="num-circles">
             {[
               [Users, 4000, L('فرصة مجانية', 'free places')],
@@ -201,8 +200,9 @@ export default function Landing() {
               [Clock, 6, L('أشهر كحد أقصى', 'months at most')],
               [GraduationCap, 47, L('مدرباً خبيراً على HTUx', 'expert instructors on HTUx')],
             ].map(([Ic, n, label], i) => (
-              <motion.div className="num-c" key={i} initial={{ opacity: 0, scale: 0.85 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.1 }}>
-                <Ic size={40} strokeWidth={1.4} />
+              <motion.div className="num-c" key={i} initial={{ opacity: 0, scale: 0.3, y: 60 }} whileInView={{ opacity: 1, scale: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 14, mass: 0.9, delay: i * 0.14 }} whileHover={{ y: -8, scale: 1.04 }}>
+                <motion.span className="num-ic" initial={{ scale: 0, rotate: -30 }} whileInView={{ scale: 1, rotate: 0 }} viewport={{ once: true }} transition={{ type: 'spring', stiffness: 320, damping: 12, delay: 0.25 + i * 0.14 }}><Ic size={40} strokeWidth={1.4} /></motion.span>
                 <b><CountUp to={n} /></b>
                 <span>{label}</span>
               </motion.div>
@@ -235,7 +235,7 @@ export default function Landing() {
 
       {/* ---------- الأهلية ---------- */}
       <div className="journey-wrap ef-wrap" ref={dropE.wrap}>
-      <JourneyLine wrapRef={dropE.wrap} pointsRef={dropE.pts} />
+      <JourneyLine wrapRef={dropE.wrap} pointsRef={dropE.pts} fadeStart />
       <section className="section">
         <span className="j-anchor2" ref={dropE.a} aria-hidden />
         <div className="wrap">
@@ -247,7 +247,6 @@ export default function Landing() {
             {[
               [IdCard, L('أردني/ة الجنسية', 'Jordanian national'), L('من عمر 18 إلى 35 سنة', 'Aged 18 to 35')],
               [GraduationCap, L('طالب/ة سنة أخيرة أو خريج/ة', 'Final-year student or graduate'), L('من الجامعات الأردنية', 'Of a Jordanian university')],
-              [BadgeCheck, L('طلب واحد لكل رقم وطني', 'One application per national ID'), L('نتحقق من التكرار تلقائياً', 'Duplicates are checked automatically')],
             ].map(([Ic, t, d], i) => (
               <motion.div className="elig-card" key={i} {...delay(i)}>
                 <span className="elig-ic"><Ic size={26} strokeWidth={1.7} /></span>
@@ -262,7 +261,7 @@ export default function Landing() {
       <section className="section tinted faq-sec">
         <div className="wrap faq-wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow has-dot2"><span className="ring-dot2" ref={dropE.c} />FAQ</span>
+            <span className="eyebrow"><span className="ring-dot2 ghost" ref={dropE.c} aria-hidden />FAQ</span>
             <h2>{L('أسئلة شائعة', 'Common questions')}</h2>
           </motion.div>
           <Faq />
@@ -326,11 +325,11 @@ function useDrop() {
   return useRef({ wrap, pts, a: el => { pts.current[0] = el }, b: el => { pts.current[1] = el }, c: el => { pts.current[2] = el } }).current
 }
 
-function LineTitle({ children, joined, short, ringRef, endRef }) {
+function LineTitle({ children, joined, short, ringRef, endRef, bare }) {
   // joined: the journey line itself arrives from the side and forms the first rule
   return (
     <div className={`line-title ${joined ? 'joined' : ''} ${short ? 'short' : ''}`}>
-      <i className="lt-line" /><span className="lt-ring" ref={ringRef} /><h2>{children}</h2><i className={`lt-line ${endRef ? 'has-end' : ''}`}>{endRef && <span className="lt-end" ref={endRef} />}</i>
+      <i className="lt-line" /><span className={`lt-ring ${bare ? 'bare' : ''}`} ref={ringRef} /><h2>{children}</h2><i className={`lt-line ${endRef ? 'has-end' : ''}`}>{endRef && <span className="lt-end" ref={endRef} />}</i>
     </div>
   )
 }
