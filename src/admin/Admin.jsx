@@ -12,6 +12,7 @@ import { useApp, AREAS, UPDATE_FIELDS } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { allApplicants, saveDecision, saveDecisions, toCSV, getSettings, addNote, saveInterview, getLog } from './data.js'
 import Questions from './Questions.jsx'
+import Dropdown from '../components/Dropdown.jsx'
 import { Seats, Ambassadors, Messages, Interviews, Activity, SettingsTab, download } from './AdminTabs.jsx'
 import { QUIZ } from '../data.js'
 import Icon from '../icons.jsx'
@@ -297,9 +298,9 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
       </div>
       <div className="filters-bar">
         <label className="search"><Search size={16} /><input placeholder={L('بحث بالاسم، الرقم الوطني، الهاتف، البريد، رمز السفير…', 'Search name, national ID, phone, email, ambassador…')} value={q} onChange={e => setQ(e.target.value)} /></label>
-        <Select value={uni} onChange={setUni} all={L('كل الجامعات', 'All universities')} options={['ttu', 'mutah', 'ahu'].map(u => [u, uniName(u, L)])} />
-        <Select value={path} onChange={setPath} all={L('كل المسارات', 'All pathways')} options={Object.keys(PATHWAYS).map(k => [k, pw(k).name])} />
-        <Select value={status} onChange={setStatus} all={L('كل الحالات', 'All statuses')} options={[['review', L('بحاجة لمراجعة', 'Needs review')], ['undecided', L('بلا قرار', 'Undecided')], ['accept', L('مقبول', 'Accepted')], ['waitlist', L('انتظار', 'Waitlist')], ['notnow', L('مرفوض', 'Declined')], ['update', L('بانتظار التحديث', 'Update requested')]]} />
+        <Select value={uni} onChange={setUni} all={L('كل الجامعات', 'All universities')} options={['ttu', 'mutah', 'ahu'].map(u => [u, uniName(u, L), { color: UNI_COLOR[u] }])} />
+        <Select value={path} onChange={setPath} all={L('كل المسارات', 'All pathways')} options={Object.keys(PATHWAYS).map(k => [k, pw(k).name, { color: AREA_COLOR[PATHWAYS[k].area] }])} />
+        <Select value={status} onChange={setStatus} all={L('كل الحالات', 'All statuses')} options={[['review', L('بحاجة لمراجعة', 'Needs review'), { color: '#D92D20' }], ['undecided', L('بلا قرار', 'Undecided'), { color: '#B9B2BC' }], ['accept', L('مقبول', 'Accepted'), { color: '#1F9D55' }], ['waitlist', L('انتظار', 'Waitlist'), { color: '#E59E16' }], ['notnow', L('مرفوض', 'Declined'), { color: '#6B6470' }], ['update', L('بانتظار التحديث', 'Update requested'), { color: '#3E5BD8' }]]} />
         <Select value={sort} onChange={setSort} options={[['score', L('الترتيب: النقاط', 'Sort: score')], ['sprint', L('الترتيب: التحدي', 'Sort: sprint')], ['waiting', L('الترتيب: الأطول انتظاراً', 'Sort: waiting longest')], ['new', L('الترتيب: الأحدث', 'Sort: newest')]]} />
       </div>
       {more && (
@@ -365,15 +366,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
 }
 
 export function Select({ value, onChange, options, all }) {
-  return (
-    <label className="sel">
-      <select value={value} onChange={e => onChange(e.target.value)}>
-        {all && <option value="">{all}</option>}
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-      <ChevronDown size={15} />
-    </label>
-  )
+  return <Dropdown className="sel-dd" value={value} onChange={onChange} options={options} all={all} />
 }
 export const ScorePill = ({ v }) => <span className={`score-pill ${v >= 68 ? 'hi' : v >= 52 ? 'mid' : 'lo'}`}>{v}</span>
 const SprintDots = ({ n }) => <span className="sprint-dots" title={`${n}/7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}<b>{n}/7</b></span>
@@ -475,9 +468,7 @@ function InterviewBox({ a, refresh }) {
     <form className="d-iv-form" onSubmit={e => { e.preventDefault(); saveInterview(a.id, f); setEdit(false); refresh() }}>
       <input type="date" value={f.date} min={new Date().toISOString().slice(0, 10)} onChange={e => setF({ ...f, date: e.target.value })} dir="ltr" required />
       <input type="time" value={f.time} onChange={e => setF({ ...f, time: e.target.value })} dir="ltr" required />
-      <select value={f.mode} onChange={e => setF({ ...f, mode: e.target.value })}>
-        <option value="online">{L('عن بُعد', 'Online')}</option><option value="inperson">{L('حضوري', 'In person')}</option>
-      </select>
+      <Dropdown value={f.mode} onChange={mode => setF({ ...f, mode })} options={[['online', L('عن بُعد', 'Online'), { icon: <Video size={15} /> }], ['inperson', L('حضوري', 'In person'), { icon: <MapPin size={15} /> }]]} />
       <input value={f.place} placeholder={f.mode === 'online' ? L('رابط الاجتماع', 'Meeting link') : L('المكان', 'Location')} onChange={e => setF({ ...f, place: e.target.value })} />
       <div className="d-iv-actions"><button className="btn btn-primary btn-sm">{L('حفظ', 'Save')}</button><button type="button" className="text-btn" onClick={() => setEdit(false)}>{L('إلغاء', 'Cancel')}</button></div>
     </form>

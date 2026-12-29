@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2, FilePen } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2, FilePen, MapPin } from 'lucide-react'
 import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age, UPDATE_FIELDS } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES, JO_UNIVERSITIES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
 import Combo from '../components/Combo.jsx'
+import Dropdown from '../components/Dropdown.jsx'
 import { putFile, delFile, openFile, fmtSize } from '../files.js'
 
 const FAC_ICONS = { eng: Cog, it: Monitor, sci: FlaskConical, biz: ChartColumn, arts: BookOpen, edu: School, other: Ellipsis }
@@ -132,10 +133,8 @@ export default function StepDetails() {
           {text('email', { type: 'email', placeholder: 'name@example.com', autoComplete: 'email', dir: 'ltr' })}
         </Field>
         <Field id="gov" label={L('محافظة السكن', 'Governorate')} err={errors.gov} full>
-          <select id="gov" value={i.gov || ''} onChange={e => setInfo({ gov: e.target.value })}>
-            <option value="">{L('اختر المحافظة', 'Choose governorate')}</option>
-            {GOVERNORATES.map(([v, a, en]) => <option key={v} value={v}>{L(a, en)}</option>)}
-          </select>
+          <Dropdown id="gov" className="field-dd" value={i.gov || ''} onChange={gov => setInfo({ gov })} placeholder={L('اختر المحافظة', 'Choose governorate')} invalid={!!errors.gov}
+            options={GOVERNORATES.map(([v, a, en]) => [v, L(a, en), { icon: <MapPin size={15} /> }])} />
         </Field>
           </div></div>}
           {page.id === 'study' && <div className="form-sec"><div className="form-grid">
