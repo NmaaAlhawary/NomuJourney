@@ -94,9 +94,8 @@ export default function Landing() {
                 {L('المسارات المتاحة', 'Available pathways')}
               </a>
             </div>
-            <button className="watch-btn" onClick={() => setVideo(true)}>
-              <span className="watch-ic"><Play size={13} fill="currentColor" /></span>
-              <span><b>{L('شاهد الفيديو', 'Watch the video')}</b><small>{L('يوم نمو المهني · 3 دقائق', 'Nomu Career Day · 3 min')}</small></span>
+            <button className="watch-btn icon-only" onClick={() => setVideo(true)} aria-label={L('شاهد الفيديو', 'Watch the video')} title={L('شاهد الفيديو', 'Watch the video')}>
+              <span className="watch-ic"><Play size={18} fill="currentColor" /></span>
             </button>
           </motion.div>
         </div>
@@ -116,11 +115,11 @@ export default function Landing() {
                 : <>The initiative offers <mark>4,000 free places</mark> for young graduates of Jordanian universities and final-year students, through accelerated pathways of no more than six months on the <b>HTUX.org</b> digital learning platform — complete technical training plus job-search support, for <b>positive career outcomes</b>.</>}
             </p>
             <ul className="hero-ticks">
-              <li><Check size={16} /> {L('مجاني بالكامل', 'Fully free')}</li>
-              <li><Check size={16} /> {L('حتى 6 أشهر', 'Up to 6 months')}</li>
-              <li><Check size={16} /> {L('شهادة إتمام', 'Certificate')}</li>
+              <li><span className="tk-ic"><Sparkles size={15} /></span>{L('مجاني بالكامل', 'Fully free')}</li>
+              <li><span className="tk-ic"><Clock size={15} /></span>{L('حتى 6 أشهر', 'Up to 6 months')}</li>
+              <li><span className="tk-ic"><GraduationCap size={15} /></span>{L('شهادة إتمام', 'Certificate')}</li>
             </ul>
-            <Link to="/apply/1" className="btn btn-primary btn-lg">{applyLabel} <Arrow size={20} /></Link>
+            <Link to="/apply/1" className="btn story-cta">{applyLabel} <span className="cta-arrow"><Arrow size={18} /></span></Link>
           </div>
         </div>
       </section>

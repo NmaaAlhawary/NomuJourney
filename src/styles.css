@@ -1747,3 +1747,43 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 .line-title .lt-ring.bare { width: 14px; height: 2px; background: none !important; box-shadow: none !important; border: 0; }
 .line-title .lt-ring.bare::before, .line-title .lt-ring.bare::after { display: none; }
 .num-ic { display: inline-flex; }
+
+/* ---------- every point on the line is the HTUx X (no circle) ---------- */
+.j-ring, .ring-dot, .ring-dot2, .line-title .lt-ring:not(.bare) {
+  background: var(--ring-bg, var(--bg)) url('/htux-x.png') center / 74% auto no-repeat !important;
+  box-shadow: none !important; border: 0 !important; border-radius: 50%;
+  filter: grayscale(1) opacity(.45); transition: filter .4s, transform .4s cubic-bezier(.22,1,.36,1);
+}
+.j-ring::before, .j-ring::after, .ring-dot::before, .ring-dot::after, .ring-dot2::before, .ring-dot2::after,
+.line-title .lt-ring::before, .line-title .lt-ring::after { display: none !important; }
+.j-ring.lit, .ring-dot.lit, .ring-dot2.lit, .line-title .lt-ring.lit { filter: none; }
+.tinted .j-ring, .tinted .ring-dot2, .section.tinted .lt-ring { --ring-bg: var(--tint-2); }
+/* the start node: just the X over the video */
+.hero2 .journey-node.gutter-node { background: none !important; box-shadow: none !important; }
+.hero2 .journey-node.gutter-node::before, .hero2 .journey-node.gutter-node::after { display: none !important; }
+.gutter-node .node-x { width: 100%; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+/* X inside a thin circle outline */
+.j-ring, .ring-dot, .ring-dot2, .line-title .lt-ring:not(.bare) {
+  border: 2.5px solid var(--primary) !important; box-sizing: border-box;
+  background-size: 58% auto !important;
+}
+[data-brand="agf"] .j-ring, [data-brand="agf"] .ring-dot, [data-brand="agf"] .ring-dot2, [data-brand="agf"] .line-title .lt-ring:not(.bare) { border-color: var(--accent) !important; }
+.hero2 .journey-node.gutter-node { border: 2.5px solid var(--primary) !important; border-radius: 50%; box-sizing: border-box; padding: 9px; background: rgba(20, 4, 8, .35) !important; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.gutter-node .node-x { filter: none; }
+/* hero: just the round play button */
+.hero-center .watch-btn.icon-only { padding: 0; background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 50%; }
+.hero-center .watch-btn.icon-only .watch-ic { width: 60px; height: 60px; box-shadow: 0 0 0 6px rgba(255,255,255,.22), 0 10px 30px -8px rgba(0,0,0,.5); }
+
+/* story: chips + CTA */
+.story .hero-ticks { gap: 10px; margin: 6px 0 28px; }
+.story .hero-ticks li { gap: 10px; padding: 7px 16px 7px 7px; border-radius: 999px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line)); box-shadow: 0 8px 22px -16px color-mix(in srgb, var(--primary) 70%, transparent); font-size: 14.5px; font-weight: 800; color: var(--ink, #222); }
+[dir="rtl"] .story .hero-ticks li { padding: 7px 7px 7px 16px; }
+.story .hero-ticks .tk-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tint); color: var(--primary); }
+.story .hero-ticks svg { color: inherit; }
+.story-cta { display: inline-flex; align-items: center; gap: 14px; height: 58px; padding-inline: 30px 8px; border-radius: 999px; color: #fff; font-size: 17px; font-weight: 900;
+  background: linear-gradient(135deg, var(--primary), var(--primary-2, var(--primary))); box-shadow: 0 16px 34px -14px color-mix(in srgb, var(--primary) 75%, transparent); transition: transform .2s, box-shadow .2s; }
+.story-cta:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -14px color-mix(in srgb, var(--primary) 85%, transparent); }
+.story-cta .cta-arrow { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #fff; color: var(--primary); transition: transform .25s; }
+.story-cta:hover .cta-arrow { transform: translateX(-4px); }
+[dir="ltr"] .story-cta:hover .cta-arrow { transform: translateX(4px); }
+.story-body > .story-cta { display: flex; width: fit-content; margin-inline: auto; }
