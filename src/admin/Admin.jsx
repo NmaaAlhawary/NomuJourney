@@ -16,6 +16,9 @@ import Icon from '../icons.jsx'
 import { openFile, fmtSize } from '../files.js'
 
 const SESSION = 'nomu-admin-session'
+// identity colours (validated for colour-blind separation): universities and pathway areas
+export const UNI_COLOR = { ttu: '#2563EB', mutah: '#0D9488', ahu: '#D97706', other: '#8A8290' }
+export const AREA_COLOR = { biz: '#6D62A8', comp: '#E59E16', eng: '#22A086' }
 
 export default function Admin() {
   const [signedIn, setSignedIn] = useState(() => { try { return !!sessionStorage.getItem(SESSION) } catch { return false } })
@@ -101,7 +104,7 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
   const unis = ['ttu', 'mutah', 'ahu']
   const accepted = rows.filter(a => a.decision?.decision === 'accept')
   const women = rows.filter(a => a.info.gender === 'f').length
-  const byPath = Object.keys(PATHWAYS).map(k => ({ label: pw(k).name, value: rows.filter(a => a.pathway === k).length })).sort((a, b) => b.value - a.value)
+  const byPath = Object.keys(PATHWAYS).map(k => ({ label: pw(k).name, value: rows.filter(a => a.pathway === k).length, color: AREA_COLOR[PATHWAYS[k].area], dot: true, onClick: () => go('applicants', { path: k }) })).sort((a, b) => b.value - a.value)
   const sprintDone = rows.filter(a => a.sprint === 7).length
   const overdue = rows.filter(a => !a.decision && a.waiting >= cfg.slaDays - 2)
   const noCv = rows.filter(a => !a.info.cv).length
@@ -116,11 +119,11 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
   const days = Array.from({ length: 14 }, (_, k) => { const d = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { d, n: rows.filter(a => a.submittedAt.slice(0, 10) === d).length } })
   const maxDay = Math.max(1, ...days.map(x => x.n))
   const funnel = [
-    [L('قدّموا', 'Applied'), rows.length],
-    [L('بدأوا التحدي', 'Started sprint'), rows.filter(a => a.sprint > 0).length],
-    [L('أنهوا التحدي', 'Finished sprint'), sprintDone],
-    [L('قرار مُتخذ', 'Decided'), rows.filter(a => a.decision).length],
-    [L('مقبولون', 'Accepted'), accepted.length],
+    [L('قدّموا', 'Applied'), rows.length, '#9E0430', () => go('applicants')],
+    [L('بدأوا التحدي', 'Started sprint'), rows.filter(a => a.sprint > 0).length, '#C8102E', () => go('applicants', { sort: 'sprint' })],
+    [L('أنهوا التحدي', 'Finished sprint'), sprintDone, '#E8453C', () => go('applicants', { sort: 'sprint' })],
+    [L('قرار مُتخذ', 'Decided'), rows.filter(a => a.decision).length, '#F07B2C', () => go('applicants', { status: 'decided' })],
+    [L('مقبولون', 'Accepted'), accepted.length, '#1F9D55', () => go('applicants', { status: 'accept' })],
   ]
   return (
     <>
@@ -160,13 +163,22 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
         <section className="dcard">
           <h3>{L('الطلبات اليومية · آخر 14 يوماً', 'New applications · last 14 days')}</h3>
           <div className="vcols">
-            {days.map(x => <span key={x.d} title={`${x.d}: ${x.n}`}><i style={{ height: `${(x.n / maxDay) * 100}%` }} /><small dir="ltr">{x.d.slice(8)}</small></span>)}
+            {days.map(x => (
+              <span key={x.d} className={x.d === today ? 'today' : ''} tabIndex={0}>
+                <em className="vc-tip"><b>{x.n}</b> {L('طلب', 'apps')}<br /><small dir="ltr">{x.d}</small></em>
+                <i style={{ height: `${Math.max(2, (x.n / maxDay) * 100)}%` }} /><small dir="ltr">{x.d.slice(8)}</small>
+              </span>
+            ))}
           </div>
         </section>
         <section className="dcard">
           <h3>{L('مسار المتقدم', 'Applicant funnel')}</h3>
           <div className="funnel">
-            {funnel.map(([l, n]) => <div key={l} className="fn"><span>{l}</span><span className="fn-bar"><i style={{ width: `${pct(n)}%` }} /></span><b>{n}</b><small>{pct(n)}%</small></div>)}
+            {funnel.map(([l, n, c, on]) => (
+              <button type="button" key={l} className="fn" onClick={on} style={{ '--bar': c }}>
+                <span>{l}</span><span className="fn-bar"><i style={{ width: `${Math.max(pct(n), n ? 2 : 0)}%` }} /><em className="hb-tip"><b>{n}</b> · {pct(n)}%</em></span><b>{n}</b><small>{pct(n)}%</small>
+              </button>
+            ))}
           </div>
         </section>
         <section className="dcard">
@@ -176,11 +188,11 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
               const apps = rows.filter(a => a.info.uni === u).length
               const acc = accepted.filter(a => a.info.uni === u).length
               return (
-                <div key={u} className="us">
-                  <div className="us-top"><b>{uniName(u, L)}</b><span>{apps} {L('طلب', 'apps')}</span></div>
-                  <div className="us-bar"><i style={{ width: `${(acc / cfg.seatsPerUni) * 100}%` }} /></div>
-                  <small>{acc} / {cfg.seatsPerUni} {L('مقعد مُشغول', 'seats filled')}</small>
-                </div>
+                <button type="button" key={u} className="us click" style={{ '--bar': UNI_COLOR[u] }} onClick={() => go('applicants', { uni: u })}>
+                  <div className="us-top"><b><i className="hb-dot" style={{ background: UNI_COLOR[u] }} />{uniName(u, L)}</b><span>{apps} {L('طلب', 'apps')}</span></div>
+                  <div className="us-bar"><i style={{ width: `${Math.max(1, (acc / cfg.seatsPerUni) * 100)}%` }} /><span className="us-apps" style={{ width: `${Math.min(100, (apps / cfg.seatsPerUni) * 100)}%` }} /></div>
+                  <small>{acc} / {cfg.seatsPerUni} {L('مقعد مُشغول', 'seats filled')} · {L(`${Math.round((apps / cfg.seatsPerUni) * 100)}% من المقاعد تقدّم لها`, `${Math.round((apps / cfg.seatsPerUni) * 100)}% of seats applied for`)}</small>
+                </button>
               )
             })}
           </div>
@@ -188,11 +200,16 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
         <section className="dcard">
           <h3>{L('تحدّي البداية', 'Starter Sprint')}</h3>
           <div className="big-stat"><b>{pct(sprintDone)}%</b><span>{L('أنهوا الأيام السبعة', 'finished all 7 days')}</span></div>
-          <Bars rows={Array.from({ length: 7 }, (_, d) => ({ label: L(`اليوم ${d + 1}`, `Day ${d + 1}`), value: rows.filter(a => a.sprint >= d + 1).length }))} max={rows.length} />
+          <Bars total={rows.length} max={rows.length} rows={Array.from({ length: 7 }, (_, d) => ({
+            label: L(`اليوم ${d + 1}`, `Day ${d + 1}`), value: rows.filter(a => a.sprint >= d + 1).length,
+            color: ['#F9A8B8', '#F47A93', '#EC4E6F', '#E30645', '#C2053B', '#9E0430', '#7A0325'][d],
+            onClick: () => go('applicants', { sort: 'sprint' }),
+          }))} />
         </section>
         <section className="dcard span2">
-          <h3>{L('الطلبات حسب المسار', 'Applications by pathway')}</h3>
-          <Bars rows={byPath} />
+          <div className="dcard-head"><h3>{L('الطلبات حسب المسار', 'Applications by pathway')}</h3>
+            <span className="legend">{Object.entries(AREA_COLOR).map(([k, c]) => <span key={k}><i style={{ background: c }} />{L(...AREAS[k])}</span>)}</span></div>
+          <Bars rows={byPath} total={rows.length} />
         </section>
         {overdue.length > 0 && (
           <section className="dcard span2">
@@ -200,7 +217,7 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
             <div className="mini-list">
               {overdue.sort((a, b) => b.waiting - a.waiting).slice(0, 6).map(a => (
                 <button key={a.id} onClick={() => onOpen(a.id, overdue.map(x => x.id))}>
-                  <i className={`av av-${a.info.gender}`}>{L(a.info.nameAr, a.info.nameEn)[0]}</i>
+                  <i className="av av-path" style={{ '--c': AREA_COLOR[PATHWAYS[a.pathway].area] }}><Icon name={PATHWAYS[a.pathway].icon} size={20} /></i>
                   <span><b>{L(a.info.nameAr, a.info.nameEn)}</b><small>{uniShort(a.info.uni)} · {pw(a.pathway).name}</small></span>
                   <Waiting a={a} cfg={getSettings()} />
                 </button>
@@ -231,7 +248,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
   const [gov, setGov] = useState('')
   const [docs, setDocs] = useState('')
   const [overdue, setOverdue] = useState(!!preset?.overdue)
-  const [sort, setSort] = useState(preset?.overdue ? 'waiting' : 'score')
+  const [sort, setSort] = useState(preset?.sort || (preset?.overdue ? 'waiting' : 'score'))
   const [sel, setSel] = useState(() => new Set())
   const [more, setMore] = useState(false)
   const [limit, setLimit] = useState(60)
@@ -248,8 +265,9 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
     if (docs === 'interview' && !a.interview) return false
     if (overdue && (a.decision || a.waiting < cfg.slaDays - 2)) return false
     if (status === 'undecided' && a.decision) return false
+    if (status === 'decided' && !a.decision) return false
     if (status === 'review' && !(a.s.suggest === 'review' && !a.decision)) return false
-    if (status && !['undecided', 'review'].includes(status) && a.decision?.decision !== status) return false
+    if (status && !['undecided', 'review', 'decided'].includes(status) && a.decision?.decision !== status) return false
     if (q) {
       const t = q.toLowerCase()
       if (![a.info.nameAr, a.info.nameEn, a.info.nid, a.ref, a.info.referral, a.info.email, a.info.phone].some(v => String(v || '').toLowerCase().includes(t))) return false
@@ -305,7 +323,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
 
       <div className="atable">
         <div className="at-head">
-          <span className="at-namehead"><input type="checkbox" className="at-check" checked={allOn} onChange={toggleAll} aria-label={L('تحديد الكل', 'Select all')} />{L('المتقدم', 'Applicant')}</span><span>{L('الجامعة', 'Uni')}</span><span>{L('المسار', 'Pathway')}</span>
+          <span className="at-namehead"><input type="checkbox" className="at-check" checked={allOn} onChange={toggleAll} aria-label={L('تحديد الكل', 'Select all')} />{L('المتقدم', 'Applicant')}</span><span>{L('الجامعة', 'Uni')}</span><span>{L('تنبيه', 'Flag')}</span><span>{L('المسار', 'Pathway')}</span>
           <span>{L('النقاط', 'Score')}</span><span>{L('التحدي', 'Sprint')}</span><span>{L('اقتراح AI', 'AI suggests')}</span><span>{L('القرار', 'Decision')}</span>
         </div>
         {shown.map(a => (
@@ -315,7 +333,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
               <input type="checkbox" className="at-check" checked={sel.has(a.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(a.id)} aria-label={L('تحديد', 'Select')} />
               <i className={`av av-${a.info.gender}`}>{(L(a.info.nameAr, a.info.nameEn) || '?').trim()[0]}</i>
               <b>{L(a.info.nameAr, a.info.nameEn)} {!a.demo && <em className="new-tag">{L('جديد', 'New')}</em>}</b>
-              <small dir="ltr">{a.ref}{a.flag && <i className="flag-tag"><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر؟', 'Duplicate ID?') : L('نص منسوخ؟', 'Copied text?')}</i>}
+              <small className="at-sub"><bdi dir="ltr">{a.ref}</bdi>
                 <span className="doc-dots">
                   {a.info.cv && <i title={L('سيرة ذاتية', 'CV')}><FileText size={11} /></i>}
                   {a.info.linkedin && <i title="LinkedIn"><BriefcaseBusiness size={11} /></i>}
@@ -326,6 +344,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh }) {
                 </span></small>
             </span>
             <span className="at-uni">{uniShort(a.info.uni)}</span>
+            <span className="at-flag">{a.flag && <i className={`flag-tag f-${a.flag}`}><Flag size={11} /> {a.flag === 'dup' ? L('رقم مكرر', 'Duplicate ID') : L('نص منسوخ', 'Copied text')}</i>}</span>
             <span className="at-path"><span className={`mini-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={14} /></span>{pw(a.pathway).name}</span>
             <span className="at-score"><ScorePill v={a.s.total} /></span>
             <span className="at-sprint"><SprintDots n={a.sprint} /></span>
@@ -392,22 +411,28 @@ function Contact({ a }) {
   const i = a.info
   // example applicants have made-up numbers/emails: never link them (they could belong to real people)
   const off = a.demo
-  const items = [
-    i.phone && ['wa', MessageCircle, 'WhatsApp', `https://wa.me/962${i.phone}`],
-    i.phone && ['tel', Phone, L('اتصال', 'Call'), `tel:+962${i.phone}`],
-    i.email && ['mail', Mail, L('بريد', 'Email'), `mailto:${i.email}?subject=${encodeURIComponent('Nomu South · ' + a.ref)}`],
-  ].filter(Boolean)
+  const Btn = ({ href, I, t }) => off
+    ? <span className="cbtn off" title={L('بيانات توضيحية', 'Example data')}><I size={15} /> {t}</span>
+    : <a className="cbtn" href={href} target="_blank" rel="noreferrer"><I size={15} /> {t}</a>
   return (
-    <div className="d-contact">
-      <div className="d-contact-info">
-        {i.phone && <span dir="ltr"><Phone size={13} /> +962 {i.phone}</span>}
-        {i.email && <span dir="ltr"><Mail size={13} /> {i.email}</span>}
-      </div>
-      <div className="d-contact-btns">
-        {items.map(([k, I, t, href]) => off
-          ? <span key={k} className="cbtn off" title={L('بيانات توضيحية', 'Example data')}><I size={15} /> {t}</span>
-          : <a key={k} className="cbtn" href={href} target="_blank" rel="noreferrer"><I size={15} /> {t}</a>)}
-      </div>
+    <div className="d-contact2">
+      {i.phone && (
+        <div className="dc-row">
+          <span className="dc-ic"><Phone size={16} /></span>
+          <span className="dc-val"><small>{L('الهاتف', 'Phone')}</small><bdi dir="ltr">+962 {i.phone}</bdi></span>
+          <div className="dc-acts">
+            <Btn href={`https://wa.me/962${i.phone}`} I={MessageCircle} t="WhatsApp" />
+            <Btn href={`tel:+962${i.phone}`} I={Phone} t={L('اتصال', 'Call')} />
+          </div>
+        </div>
+      )}
+      {i.email && (
+        <div className="dc-row">
+          <span className="dc-ic"><Mail size={16} /></span>
+          <span className="dc-val"><small>{L('البريد', 'Email')}</small><bdi dir="ltr">{i.email}</bdi></span>
+          <div className="dc-acts"><Btn href={`mailto:${i.email}?subject=${encodeURIComponent('Nomu South · ' + a.ref)}`} I={Mail} t={L('مراسلة', 'Email')} /></div>
+        </div>
+      )}
     </div>
   )
 }
@@ -491,6 +516,7 @@ function Timeline({ a, cfg }) {
 function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
   const { L, pw, isAr } = useApp()
   const [note, setNote] = useState(a.decision?.note || '')
+  const [dtab, setDtab] = useState('sum')
   const idx = order.indexOf(a.id)
   const prev = idx > 0 ? order[idx - 1] : null, next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null
   useEffect(() => {
@@ -519,7 +545,7 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
         <div className="drawer-head">
           <div>
             <h2>{L(a.info.nameAr, a.info.nameEn)}</h2>
-            <small dir="ltr">{a.ref} · {a.info.nid}</small>
+            <small className="at-sub"><bdi dir="ltr">{a.ref}</bdi> · {a.info.nid}</small>
           </div>
           <div className="drawer-nav">
             {order.length > 1 && <>
@@ -530,62 +556,63 @@ function Drawer({ a, order, cfg, onNav, onClose, onDecide, refresh }) {
             <button className="icon-btn" onClick={onClose}><X size={18} /></button>
           </div>
         </div>
+        <div className="drawer-tabs" role="tablist">
+          {[['sum', L('الملخص', 'Summary')], ['docs', L('المستندات', 'Documents')], ['ans', L('الإجابات', 'Answers')], ['notes', L('الملاحظات', 'Notes') + (a.notes.length ? ` (${a.notes.length})` : '')]].map(([k, t]) => (
+            <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? 'on' : ''} onClick={() => setDtab(k)}>{t}</button>
+          ))}
+        </div>
         <div className="drawer-body">
-          <Contact a={a} />
-          <div className="d-score">
-            <div className={`d-ring ${a.s.total >= 68 ? 'hi' : a.s.total >= 52 ? 'mid' : 'lo'}`} style={{ '--p': a.s.total }}><b>{a.s.total}</b><small>/100</small></div>
-            <div>
-              <span className="eyebrow"><Sparkles size={12} /> {L('اقتراح الذكاء الاصطناعي', 'AI suggests')}</span>
-              <div><Status d={a.s.suggest} /></div>
-              <p className="dash-muted small">{L('الذكاء الاصطناعي لا يرى الجنس أو اسم العائلة أو الصور.', 'The AI never sees gender, family name or photos.')}</p>
-            </div>
-          </div>
-
-          {a.flag && (
-            <div className="d-flag"><Flag size={16} /> {a.flag === 'dup' ? L('رقم وطني مشابه لطلب آخر — يجب أن يراجعه شخص.', 'National ID resembles another application — a person must review.') : L('أجزاء من الرسالة تشبه طلباً آخر — يجب أن يراجعه شخص.', 'Parts of the letter match another application — a person must review.')}</div>
-          )}
-
-          <h4>{L(`لماذا ${a.s.total} نقطة؟`, `Why ${a.s.total} points?`)}</h4>
-          <div className="d-rubric">
-            {rubric.map(([n, v, max, why]) => (
-              <div key={n} className="dr">
-                <div className="dr-top"><b>{n}</b><span>{v}/{max}</span></div>
-                <div className="dr-bar"><i style={{ width: `${(v / max) * 100}%` }} /></div>
-                <small>{why}</small>
+          {dtab === 'sum' && <>
+            <div className="d-summary">
+              <div className={`d-ring ${a.s.total >= cfg.acceptAt ? 'hi' : a.s.total >= cfg.waitlistAt ? 'mid' : 'lo'}`} style={{ '--p': a.s.total }}><b>{a.s.total}</b><small>/100</small></div>
+              <div className="d-sum-txt">
+                <span className="eyebrow"><Sparkles size={12} /> {L('اقتراح الذكاء الاصطناعي', 'AI suggests')}</span>
+                <Status d={a.s.suggest} />
+                <small>{L('لا يرى الجنس أو اسم العائلة أو الصور', 'Never sees gender, family name or photos')}</small>
               </div>
-            ))}
-          </div>
+            </div>
+            {a.flag && (
+              <div className={`d-flag2 f-${a.flag}`}><Flag size={16} /><div><b>{a.flag === 'dup' ? L('رقم وطني مشابه لطلب آخر', 'National ID resembles another application') : L('أجزاء من الرسالة تشبه طلباً آخر', 'Parts of the letter match another application')}</b><small>{L('يجب أن يراجعه شخص قبل القرار', 'A person must review before deciding')}</small></div></div>
+            )}
+            <Contact a={a} />
 
-          <h4>{L('المسار', 'Pathway')}</h4>
-          <div className="chosen">
-            <span className={`chosen-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={22} /></span>
-            <div><b>{pw(a.pathway).name}</b><small>{L(...AREAS[PATHWAYS[a.pathway].area])}{a.quiz?.suggested && a.quiz.suggested[0].k !== a.pathway ? ' · ' + L('اختار غير المقترح', 'chose other than suggested') : ''}</small></div>
-          </div>
+            <h4>{L(`لماذا ${a.s.total} نقطة؟`, `Why ${a.s.total} points?`)}</h4>
+            <div className="d-rubric2">
+              {rubric.map(([n, v, max, why]) => (
+                <div key={n} className="dr2">
+                  <div className="dr2-l"><b>{n}</b><small>{why}</small></div>
+                  <div className="dr2-bar"><i style={{ width: `${(v / max) * 100}%` }} /></div>
+                  <span className="dr2-v"><b>{v}</b>/{max}</span>
+                </div>
+              ))}
+            </div>
 
-          <h4>{L('السيرة الذاتية والحسابات', 'CV and profiles')}</h4>
-          <Docs a={a} />
+            <h4>{L('المسار', 'Pathway')}</h4>
+            <div className="chosen">
+              <span className={`chosen-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={22} /></span>
+              <div><b>{pw(a.pathway).name}</b><small>{L(...AREAS[PATHWAYS[a.pathway].area])}{a.quiz?.suggested && a.quiz.suggested[0].k !== a.pathway ? ' · ' + L('اختار غير المقترح', 'chose other than suggested') : ''}</small></div>
+            </div>
 
-          <h4>{L('إجابات أسئلة الاهتمام', 'Interest quiz answers')}</h4>
-          <QuizAnswers a={a} />
-
-          <h4>{L('المقابلة', 'Interview')}</h4>
-          <InterviewBox a={a} refresh={refresh} />
-
-          <h4>{L('ملاحظات الفريق', 'Team notes')} <small className="dash-muted">{L('داخلية — لا يراها المتقدم', 'internal — never shown to the applicant')}</small></h4>
-          <Notes a={a} refresh={refresh} />
-
-          <h4>{L('الخط الزمني', 'Timeline')}</h4>
-          <Timeline a={a} cfg={cfg} />
-
-          <h4>{L('البيانات', 'Details')}</h4>
-          <dl className="kv">
-            <div><dt>{L('الجامعة', 'University')}</dt><dd>{a.info.uni === 'other' && a.info.uniOther ? a.info.uniOther : uniName(a.info.uni, L)}</dd></div>
-            <div><dt>{L('الكلية', 'Faculty')}</dt><dd>{a.info.faculty === 'other' && a.info.facultyOther ? a.info.facultyOther : fac ? L(fac.ar, fac.en) : '—'}</dd></div>
-            <div><dt>{L('السنة', 'Year')}</dt><dd>{a.info.year === 'grad' ? L('خريج/ة', 'Graduate') : a.info.year}</dd></div>
-            <div><dt>{L('المحافظة', 'Governorate')}</dt><dd>{gov ? L(gov[1], gov[2]) : '—'}</dd></div>
-            <div><dt>{L('رمز السفير', 'Ambassador')}</dt><dd dir="ltr">{a.info.referral || '—'}</dd></div>
-            <div><dt>{L('تاريخ التقديم', 'Applied')}</dt><dd dir="ltr">{a.submittedAt.slice(0, 10)}</dd></div>
-          </dl>
+            <h4>{L('البيانات', 'Details')}</h4>
+            <dl className="kv">
+              <div><dt>{L('الجامعة', 'University')}</dt><dd>{a.info.uni === 'other' && a.info.uniOther ? a.info.uniOther : uniName(a.info.uni, L)}</dd></div>
+              <div><dt>{L('الكلية', 'Faculty')}</dt><dd>{a.info.faculty === 'other' && a.info.facultyOther ? a.info.facultyOther : fac ? L(fac.ar, fac.en) : '—'}</dd></div>
+              <div><dt>{L('السنة', 'Year')}</dt><dd>{a.info.year === 'grad' ? L('خريج/ة', 'Graduate') : a.info.year}</dd></div>
+              <div><dt>{L('المحافظة', 'Governorate')}</dt><dd>{gov ? L(gov[1], gov[2]) : '—'}</dd></div>
+              <div><dt>{L('رمز السفير', 'Ambassador')}</dt><dd dir="ltr">{a.info.referral || '—'}</dd></div>
+              <div><dt>{L('تاريخ التقديم', 'Applied')}</dt><dd dir="ltr">{a.submittedAt.slice(0, 10)}</dd></div>
+            </dl>
+          </>}
+          {dtab === 'docs' && <><h4>{L('السيرة الذاتية والحسابات', 'CV and profiles')}</h4><Docs a={a} /></>}
+          {dtab === 'ans' && <><h4>{L('إجابات أسئلة الاهتمام', 'Interest quiz answers')}</h4><QuizAnswers a={a} /></>}
+          {dtab === 'notes' && <>
+            <h4>{L('المقابلة', 'Interview')}</h4>
+            <InterviewBox a={a} refresh={refresh} />
+            <h4>{L('ملاحظات الفريق', 'Team notes')} <small className="dash-muted">{L('داخلية — لا يراها المتقدم', 'internal — never shown to the applicant')}</small></h4>
+            <Notes a={a} refresh={refresh} />
+            <h4>{L('الخط الزمني', 'Timeline')}</h4>
+            <Timeline a={a} cfg={cfg} />
+          </>}
         </div>
 
         <div className="drawer-foot">
