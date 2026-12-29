@@ -10,6 +10,7 @@ import { PATHWAYS } from '../data.js'
 import { AMBASSADORS, getSettings, saveSettings, DEFAULT_SETTINGS, getLog, logEvent, saveInterview, resetStaffData } from './data.js'
 import { uniName, uniShort, Select, Status } from './Admin.jsx'
 import Icon from '../icons.jsx'
+import Dropdown from '../components/Dropdown.jsx'
 
 export function download(name, text, type = 'text/plain') {
   const a = document.createElement('a')
@@ -344,12 +345,8 @@ export function SettingsTab({ refresh }) {
           <form className="tm-add" onSubmit={e => { e.preventDefault(); if (!member.name || !member.email || f.team.some(m => m.email === member.email)) return; set('team', [...f.team, member]); setMember({ name: '', email: '', role: 'reviewer', uni: 'all' }) }}>
             <input placeholder={L('الاسم', 'Name')} value={member.name} onChange={e => setMember({ ...member, name: e.target.value })} />
             <input type="email" placeholder="name@htux.org" dir="ltr" value={member.email} onChange={e => setMember({ ...member, email: e.target.value })} />
-            <select value={member.role} onChange={e => setMember({ ...member, role: e.target.value })}>
-              <option value="reviewer">{L('مراجع', 'Reviewer')}</option><option value="admin">{L('مدير', 'Admin')}</option><option value="viewer">{L('مشاهد', 'Viewer')}</option>
-            </select>
-            <select value={member.uni} onChange={e => setMember({ ...member, uni: e.target.value })}>
-              <option value="all">{L('كل الجامعات', 'All universities')}</option>{UNIS.map(u => <option key={u} value={u}>{uniShort(u)}</option>)}
-            </select>
+            <Dropdown value={member.role} onChange={role => setMember({ ...member, role })} options={[['reviewer', L('مراجع', 'Reviewer')], ['admin', L('مدير', 'Admin')], ['viewer', L('مشاهد', 'Viewer')]]} />
+            <Dropdown value={member.uni} onChange={uni => setMember({ ...member, uni })} options={[['all', L('كل الجامعات', 'All universities')], ...UNIS.map(u => [u, uniShort(u)])]} />
             <button className="btn btn-ghost btn-sm"><UserPlus size={15} /> {L('إضافة', 'Add')}</button>
           </form>
           <p className="dash-muted small">{L('نسخة تجريبية: الأدوار للعرض فقط حتى يُربط نظام دخول حقيقي.', 'Demo: roles are for display until real sign-in is connected.')}</p>

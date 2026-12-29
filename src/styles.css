@@ -2156,3 +2156,46 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
   .qe-opt-top { grid-template-columns: 38px 1fr 34px; }
   .qe-opt-top input[dir="ltr"] { grid-column: 2 / 4; grid-row: 2; }
 }
+
+/* ---------- Dropdown (replaces every native select) ---------- */
+.dd { position: relative; min-width: 0; }
+.dd-btn { all: unset; box-sizing: border-box; width: 100%; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.dd-btn:hover { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
+.dd-btn:focus-visible, .dd.open .dd-btn { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 12%, transparent); }
+.dd.bad .dd-btn { border-color: var(--danger); }
+.dd-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.dd-val.ph { color: var(--muted); font-weight: 600; }
+.dd-chev { flex: none; color: var(--muted); transition: transform .2s; }
+.dd.open .dd-chev { transform: rotate(180deg); color: var(--primary); }
+.dd.has .dd-btn { background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.dd-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 0%, var(--surface)); }
+.dd-ic { display: grid; place-items: center; flex: none; color: var(--primary); }
+.dd-menu { position: absolute; z-index: 60; top: calc(100% + 8px); inset-inline: 0; min-width: 220px; max-height: 320px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+  background: var(--surface); border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 24px 48px -18px rgba(40,10,20,.35), 0 2px 6px rgba(40,10,20,.06); transform-origin: top center; overscroll-behavior: contain; }
+.dd-menu li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border-radius: 11px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.dd-menu li.hi { background: var(--tint-2); }
+.dd-menu li.sel { background: var(--tint); color: var(--primary); font-weight: 900; }
+.dd-menu li.all { color: var(--muted); }
+.dd-menu li.all.sel { color: var(--primary); }
+.dd-menu li + li.all, .dd-menu li.all + li { margin-top: 0; }
+.dd-menu li.all { border-bottom: 1px solid var(--line); border-radius: 11px 11px 4px 4px; margin-bottom: 4px; }
+.dd-lbl { flex: 1; min-width: 0; display: grid; }
+.dd-lbl small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.dd-check { flex: none; color: var(--primary); }
+.dd-menu::-webkit-scrollbar { width: 8px; } .dd-menu::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; border: 2px solid var(--surface); }
+/* in the application form: same height and look as the other inputs */
+.field-dd .dd-btn { height: 52px; font-weight: 700; font-size: 15px; }
+
+/* phones: smaller number circles */
+@media (max-width: 559px) {
+  .num-circles { gap: 12px 10px; }
+  .num-c { max-width: 136px; padding: 12px; gap: 2px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 6%, transparent), 0 16px 28px -18px color-mix(in srgb, var(--primary) 70%, transparent); }
+  .num-c::before { inset: 5px; }
+  .num-c svg { width: 24px; height: 24px; }
+  .num-c b { font-size: 24px; margin-top: 2px; }
+  .num-c > span { font-size: 11.5px; max-width: 104px; }
+}
+
+/* dropdown menu: room for long names */
+.dd-menu { min-width: max(100%, 260px); }
+.sel-dd .dd-menu { inset-inline: 0 auto; }
