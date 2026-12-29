@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck, Play, UserPlus, MailCheck, ClipboardList, ListChecks, Rocket, IdCard, GraduationCap, BadgeCheck, Users, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Sparkles, ShieldCheck, ScanLine, Compass, ClipboardCheck, Play, UserPlus, MailCheck, ClipboardList, ListChecks, Rocket, IdCard, GraduationCap, BadgeCheck, Users, Clock, BriefcaseBusiness, Cpu, TrendingUp, Languages, Video, PenLine, Signpost } from 'lucide-react'
 import Header, { Pixels } from '../components/Header.jsx'
 import Footer from '../components/Footer.jsx'
 import Icon from '../icons.jsx'
@@ -52,9 +52,9 @@ export default function Landing() {
   const keys = ORDER.filter(k => filter === 'all' || PATHWAYS[k].area === filter)
 
   const stages = [
-    ['growth-path.png', L('مسار نمو', 'Nomu Track'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات — لكل المشاركين.', 'Job-search skills, CV and interviews — for every learner.')],
-    ['tech-path.png', L('المسار التقني', 'Technical Track'), L('مسار تقني واحد من المسارات العشرة المجانية على HTUx.org.', 'One of the 10 free technical pathways on HTUx.org.')],
-    ['outcomes.png', L('مخرجات مهنية ايجابية', 'Positive Career Outcomes'), L('وظيفة، تدريب، عمل حر أو ترقية تعزز فرصك في سوق العمل.', 'A job, internship, freelance work or promotion.')],
+    [BriefcaseBusiness, L('مسار نمو', 'Nomu Track'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات — لكل المشاركين.', 'Job-search skills, CV and interviews — for every learner.')],
+    [Cpu, L('المسار التقني', 'Technical Track'), L('مسار تقني واحد من المسارات العشرة المجانية على HTUx.org.', 'One of the 10 free technical pathways on HTUx.org.')],
+    [TrendingUp, L('مخرجات مهنية ايجابية', 'Positive Career Outcomes'), L('وظيفة، تدريب، عمل حر أو ترقية تعزز فرصك في سوق العمل.', 'A job, internship, freelance work or promotion.')],
   ]
   const joinSteps = [
     [UserPlus, L('إنشاء حساب على منصة HTUX.org', 'Create an account on HTUX.org')],
@@ -64,11 +64,11 @@ export default function Landing() {
     [Rocket, L('بدء رحلتك التعلمية بالمسار التقني', 'Start your learning journey in the technical pathway')],
   ]
   const reqs = [
-    ['req-1.png', L('الاستبيان الأولي', 'Initial survey'), L('بمعلوماتك الشخصية', 'Your personal details')],
-    ['req-2.png', L('امتحان الإنجليزية', 'English test'), L('العلامة لا تؤثر على القبول', 'Score doesn’t affect admission')],
-    ['req-3.png', L('فيديو تعريفي', 'Intro video'), L('دقيقة واحدة تعرّف فيها بنفسك', 'One minute about you')],
-    ['req-4.png', L('خطاب النوايا', 'Statement of intent'), L('لماذا اخترت هذا المسار؟', 'Why this pathway?')],
-    ['req-5.png', L('اختيار المسار', 'Choose a pathway'), L('واحد من 10 مسارات مجانية', 'One of 10 free pathways')],
+    [ClipboardList, L('الاستبيان الأولي', 'Initial survey'), L('بمعلوماتك الشخصية', 'Your personal details')],
+    [Languages, L('امتحان الإنجليزية', 'English test'), L('العلامة لا تؤثر على القبول', 'Score doesn’t affect admission')],
+    [Video, L('فيديو تعريفي', 'Intro video'), L('دقيقة واحدة تعرّف فيها بنفسك', 'One minute about you')],
+    [PenLine, L('خطاب النوايا', 'Statement of intent'), L('لماذا اخترت هذا المسار؟', 'Why this pathway?')],
+    [Signpost, L('اختيار المسار', 'Choose a pathway'), L('واحد من 10 مسارات مجانية', 'One of 10 free pathways')],
   ]
 
   return (
@@ -135,7 +135,7 @@ export default function Landing() {
             {stages.map(([icon, t, d], i) => (
               <motion.div className="stage" key={i} {...delay(i)}>
                 <span className="stage-n">{String(i + 1).padStart(2, '0')}</span>
-                <span className="stage-ic"><MaskIcon src={img(icon)} /></span>
+                <span className="stage-ic">{(() => { const I = icon; return <I size={30} strokeWidth={1.4} /> })()}</span>
                 <h3>{t}</h3>
                 <p>{d}</p>
                 {i < 2 && <span className="stage-arrow" aria-hidden><Arrow size={18} /></span>}
@@ -177,7 +177,7 @@ export default function Landing() {
           <div className="reqs">
             {reqs.map(([icon, t, d], i) => (
               <motion.div className="req" key={i} {...delay(i)}>
-                <span className="req-ic"><MaskIcon src={img(icon)} /></span>
+                <span className="req-ic">{(() => { const I = icon; return <I size={56} strokeWidth={1.2} /> })()}</span>
                 <h3>{t}</h3>
                 <p>{d}</p>
               </motion.div>

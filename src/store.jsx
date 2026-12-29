@@ -24,7 +24,7 @@ export function AppProvider({ children }) {
     el.dir = S.lang === 'ar' ? 'rtl' : 'ltr'
     el.dataset.brand = S.brand
     document.title = S.lang === 'ar' ? 'نمو الجنوب · HTUx' : 'Nomu South · HTUx'
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.brand === 'agf' ? '#87189D' : '#C8102E')
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', S.brand === 'agf' ? '#87189D' : '#E30645')
   }, [S.lang, S.brand])
 
   const value = useMemo(() => {
