@@ -119,7 +119,6 @@ export default function Landing() {
               <li><span className="tk-ic"><Clock size={15} /></span>{L('حتى 6 أشهر', 'Up to 6 months')}</li>
               <li><span className="tk-ic"><GraduationCap size={15} /></span>{L('شهادة إتمام', 'Certificate')}</li>
             </ul>
-            <Link to="/apply/1" className="btn story-cta">{applyLabel} <span className="cta-arrow"><Arrow size={18} /></span></Link>
           </div>
         </div>
       </section>
