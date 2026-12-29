@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2 } from 'lucide-react'
-import { useApp, validateInfo, readJSON, SUBMITTED, YEARS } from '../store.jsx'
+import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age } from '../store.jsx'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
@@ -19,6 +19,12 @@ const MAJORS = {
 }
 
 // Step 1 is a set of short app-style screens; each validates only its own fields
+// date picker limits follow today: 18 to 35 years old
+const iso = d => d.toISOString().slice(0, 10)
+const _t = new Date()
+const dobMax = iso(new Date(_t.getFullYear() - 18, _t.getMonth(), _t.getDate(), 12))
+const dobMin = iso(new Date(_t.getFullYear() - 36, _t.getMonth(), _t.getDate() + 1, 12))
+
 export const PAGES1 = [
   { id: 'scan', fields: [] },
   { id: 'about', fields: ['nameAr', 'nameEn', 'nid', 'dob', 'gender'] },
@@ -99,12 +105,15 @@ export default function StepDetails() {
         <Field id="nameEn" label={L('الاسم بالإنجليزية (كما على الشهادة)', 'Name in English (as on your certificate)')} err={errors.nameEn} full>
           {text('nameEn', { placeholder: 'Ahmad Mohammad Al-Omari', dir: 'ltr' })}
         </Field>
-        <Field id="nid" label={L('الرقم الوطني', 'National ID number')} err={errors.nid}
-          hint={<><Lock size={12} /> {L('للتأكد من طلب واحد لكل متعلم', 'Ensures one application per learner')}</>}>
+        <Field id="nid" label={L('الرقم الوطني', 'National ID number')} err={errors.nid}>
           {text('nid', { inputMode: 'numeric', maxLength: 10, placeholder: '9xxxxxxxxx', dir: 'ltr', clean: v => v.replace(/\D/g, '') })}
         </Field>
-        <Field id="dob" label={L('تاريخ الميلاد', 'Date of birth')} err={errors.dob} hint={L('العمر المطلوب 18–35', 'Age 18–35')}>
-          {text('dob', { type: 'date', dir: 'ltr', max: '2008-12-31', min: '1990-01-01' })}
+        <Field id="dob" label={L('تاريخ الميلاد', 'Date of birth')} err={errors.dob}
+          hint={i.dob && !isNaN(age(i.dob)) ? (age(i.dob) >= 18 && age(i.dob) <= 35
+            ? <span className="age-ok"><Check size={12} strokeWidth={3} /> {L(`عمرك ${age(i.dob)} سنة — ضمن الفئة 18–35`, `You are ${age(i.dob)} — within 18–35`)}</span>
+            : <span className="age-bad">{L(`عمرك ${age(i.dob)} سنة — البرنامج للفئة 18–35`, `You are ${age(i.dob)} — the programme is for 18–35`)}</span>)
+            : L('العمر المطلوب 18–35', 'Age 18–35')}>
+          {text('dob', { type: 'date', dir: 'ltr', max: dobMax, min: dobMin })}
         </Field>
         <Field id="gender" label={L('الجنس', 'Gender')} err={errors.gender} full>
           <Chips value={i.gender} onChange={v => setInfo({ gender: v })} options={[['f', L('أنثى', 'Female')], ['m', L('ذكر', 'Male')]]} />
