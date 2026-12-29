@@ -51,7 +51,7 @@ function AmbDashboard({ code, onOut }) {
 
   const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {} }
   const shareMsg = L(`قدّم على برنامج نمو الغرير على HTUx — 10 مسارات تقنية مجانية. استخدم رابطي: ${link}`, `Apply to Nomu AlGhurair on HTUx — 10 free tech pathways. Use my link: ${link}`)
-  const nudge = a => `https://wa.me/962${a.info.phone}?text=${encodeURIComponent(L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك 💪`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference 💪`))}`
+  const nudge = a => `https://wa.me/962${a.info.phone}?text=${encodeURIComponent(L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference`))}`
 
   const tabs = [
     ['overview', <LayoutDashboard key="i" size={18} />, L('نظرة عامة', 'Overview')],
@@ -63,7 +63,7 @@ function AmbDashboard({ code, onOut }) {
     <Shell title={L(`السفير ${code}`, `Ambassador ${code}`)} role={uni ? L(uni.ar, uni.en.replace(/ \(.*\)$/, '')) : ''} tabs={tabs} tab={tab} setTab={setTab} onSignOut={onOut}>
       {tab === 'overview' && (
         <>
-          <div className="dash-head"><h1>{L('أهلاً بك، سفيرنا 👋', 'Welcome, ambassador 👋')}</h1><p>{L('تابع من قدّم برمزك، ومن توقف عن تحدّي البداية.', 'See who applied with your code and who has gone quiet in the sprint.')}</p></div>
+          <div className="dash-head"><h1>{L('أهلاً بك، سفيرنا', 'Welcome, ambassador')}</h1><p>{L('تابع من قدّم برمزك، ومن توقف عن تحدّي البداية.', 'See who applied with your code and who has gone quiet in the sprint.')}</p></div>
 
           <section className="ref-card">
             <div className="ref-main">

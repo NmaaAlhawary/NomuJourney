@@ -16,8 +16,8 @@ export default function Done() {
 
   const first = (S.lang === 'ar' ? r.info.nameAr : r.info.nameEn || '').split(/\s+/)[0]
   const shareText = L(
-    `قدّمت على برنامج نمو الغرير على HTUx في مسار «${pw(r.pathway).name}» 🎉 قدّم أنت كمان: ${location.origin}${location.pathname}`,
-    `I applied to Nomu AlGhurair on HTUx — ${pw(r.pathway).name} pathway 🎉 Apply too: ${location.origin}${location.pathname}`,
+    `قدّمت على برنامج نمو الغرير على HTUx في مسار «${pw(r.pathway).name}» قدّم أنت كمان: ${location.origin}${location.pathname}`,
+    `I applied to Nomu AlGhurair on HTUx — ${pw(r.pathway).name} pathway Apply too: ${location.origin}${location.pathname}`,
   )
   const copy = async () => {
     try { await navigator.clipboard.writeText(r.ref); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }

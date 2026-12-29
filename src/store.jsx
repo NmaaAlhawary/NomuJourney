@@ -43,19 +43,32 @@ export const useApp = () => useContext(Ctx)
 // ---------- Pathway matching ----------
 // Each pathway gets a fit % = points earned / best possible points for that pathway.
 // The applicant's faculty adds a small boost to pathways in the same area.
+// Fair ranking: pathways can earn different maximum points in the quiz, so raw or %-of-max scores
+// favour some pathways. Each pathway is scored against its own spread over the answered questions
+// (z-score), so no pathway wins more often by design. Faculty adds a small, equal nudge.
+const erf = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y }
+const phi = z => 0.5 * (1 + erf(z / Math.SQRT2))
+
 export function rankPathways(answers, faculty) {
   const area = (FACULTIES.find(f => f.id === faculty) || {}).area
-  const raw = {}, best = {}
-  for (const k in PATHWAYS) { raw[k] = 0; best[k] = 2 }
+  const keys = Object.keys(PATHWAYS)
+  const raw = {}, mean = {}, vari = {}
+  for (const k of keys) { raw[k] = 0; mean[k] = 0; vari[k] = 0 }
   QUIZ.forEach((q, i) => {
-    for (const k in PATHWAYS) best[k] += Math.max(0, ...q.opts.map(o => o.s[k] || 0))
     const a = answers[i]
-    if (a != null) for (const k in q.opts[a].s) raw[k] += q.opts[a].s[k]
+    if (a == null) return
+    for (const k of keys) {
+      const v = q.opts.map(o => o.s[k] || 0)
+      const m = v.reduce((x, y) => x + y, 0) / v.length
+      mean[k] += m; vari[k] += v.reduce((x, y) => x + (y - m) ** 2, 0) / v.length
+      raw[k] += q.opts[a].s[k] || 0
+    }
   })
-  for (const k in PATHWAYS) if (area && PATHWAYS[k].area === area) raw[k] += 2
-  return Object.keys(PATHWAYS)
-    .map(k => ({ k, pct: Math.round((100 * raw[k]) / best[k]) }))
-    .sort((a, b) => b.pct - a.pct)
+  return keys.map(k => {
+    const sd = Math.sqrt(vari[k]) || 1
+    const z = (raw[k] - mean[k]) / sd + (area && PATHWAYS[k].area === area ? 0.5 : 0)
+    return { k, z, raw: raw[k], pct: Math.round(100 * phi(z)) }
+  }).sort((a, b) => b.z - a.z || b.raw - a.raw)
 }
 
 export function age(dob) {
