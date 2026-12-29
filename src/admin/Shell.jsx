@@ -28,7 +28,6 @@ export default function Shell({ title, role, tabs, tab, setTab, onSignOut, child
           </div>
         </nav>
         <main className="dash-main">
-          <div className="demo-note"><Info size={15} /> {L('بيانات توضيحية: الأسماء والأرقام أمثلة وليست متقدمين حقيقيين، باستثناء الطلبات المرسلة من هذا الجهاز (موسومة «جديد»).', 'Example data: names and numbers are illustrations, not real applicants — except applications submitted on this device (tagged “New”).')}</div>
           {children}
         </main>
       </div>

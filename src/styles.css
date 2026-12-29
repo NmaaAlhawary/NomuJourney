@@ -1837,3 +1837,26 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 .text-btn.center { justify-self: center; }
 .age-ok { color: var(--ok); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .age-bad { color: var(--danger); font-weight: 700; }
+/* scan card v2 */
+.idscan.guided { border: 1px solid var(--line) !important; background: linear-gradient(180deg, var(--surface), var(--tint-2)) !important; box-shadow: 0 20px 44px -30px rgba(60,10,20,.35) !important; padding: 24px 18px !important; border-radius: 26px !important; }
+.idscan.guided::before { display: none !important; }
+.ida-g1 { stop-color: #FFF7F8; } .ida-g2 { stop-color: #FFFFFF; } .ida-g3 { stop-color: #FBEFF3; }
+.ida-wave { fill: none; stroke: color-mix(in srgb, var(--primary) 9%, transparent); stroke-width: 1; }
+.ida-ring { fill: none; stroke: color-mix(in srgb, var(--primary) 7%, transparent); stroke-width: 1.2; }
+.ida-card { fill: none !important; stroke: color-mix(in srgb, var(--primary) 16%, var(--line)); stroke-width: 1.2; }
+.ida-bar { fill: color-mix(in srgb, var(--ink) 72%, transparent); }
+.ida-mrz-bg { fill: color-mix(in srgb, var(--surface) 70%, transparent); stroke: none; }
+.ida-mrz { font-size: 13px; letter-spacing: 1.6px; fill: color-mix(in srgb, var(--ink) 72%, transparent); }
+.ids-card { border-radius: 20px; }
+.ids-art svg { filter: drop-shadow(0 18px 30px rgba(60,10,20,.16)) drop-shadow(0 2px 4px rgba(60,10,20,.06)); }
+.ids-card:hover .ids-art { transform: translateY(-2px); transition: transform .25s; }
+/* camera viewfinder corners + scan line */
+.ids-finder { position: absolute; inset: -10px; pointer-events: none; }
+.ids-finder i { position: absolute; width: 26px; height: 26px; border: 3px solid var(--primary); }
+.ids-finder i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+.ids-finder i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 12px; }
+.ids-finder i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 12px; }
+.ids-finder i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+.ids-finder b { position: absolute; left: 14px; right: 14px; top: 14px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--primary), transparent); box-shadow: 0 0 12px var(--primary); animation: ids-scan 2.4s ease-in-out infinite; opacity: .8; }
+@keyframes ids-scan { 0%, 100% { top: 14px; } 50% { top: calc(100% - 16px); } }
+@media (prefers-reduced-motion: reduce) { .ids-finder b { animation: none; display: none; } }

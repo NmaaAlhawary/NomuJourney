@@ -58,6 +58,7 @@ export default function IdScan() {
             {showSide === 'back' ? <IdBackArt /> : <IdFrontArt />}
           </motion.span>
         </AnimatePresence>
+        {side !== 'done' && <span className="ids-finder" aria-hidden><i /><i /><i /><i /><b /></span>}
         {st.st === 'busy' && <span className="id-busy"><Loader2 size={22} className="spin" /> {Math.round((st.p || 0) * 100)}%<i style={{ width: `${(st.p || 0) * 100}%` }} /></span>}
         {side === 'done' && <span className="id-ok"><Check size={16} strokeWidth={3} /></span>}
       </button>
@@ -86,10 +87,33 @@ export default function IdScan() {
 }
 
 // Illustrations of a national ID card (no real data) so applicants know which side to photograph
+// soft card background with fine wavy security lines
+function CardBase({ id }) {
+  const waves = Array.from({ length: 9 }, (_, k) => {
+    const y = 30 + k * 20, a = 6 + (k % 3) * 2
+    let d = `M -10 ${y}`
+    for (let x = -10; x <= 330; x += 20) d += ` Q ${x + 10} ${y + (((x / 20) | 0) % 2 ? a : -a)} ${x + 20} ${y}`
+    return <path key={k} d={d} className="ida-wave" />
+  })
+  return (
+    <>
+      <defs>
+        <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" className="ida-g1" /><stop offset=".55" className="ida-g2" /><stop offset="1" className="ida-g3" />
+        </linearGradient>
+        <clipPath id={`c${id}`}><rect x="1" y="1" width="318" height="200" rx="16" /></clipPath>
+      </defs>
+      <rect x="1" y="1" width="318" height="200" rx="16" fill={`url(#g${id})`} />
+      <g clipPath={`url(#c${id})`}>{waves}<circle cx="250" cy="150" r="70" className="ida-ring" /><circle cx="250" cy="150" r="52" className="ida-ring" /></g>
+      <rect x="1" y="1" width="318" height="200" rx="16" className="ida-card" />
+    </>
+  )
+}
+
 function IdFrontArt() {
   return (
     <svg viewBox="0 0 320 202" aria-hidden>
-      <rect x="1" y="1" width="318" height="200" rx="16" className="ida-card" />
+      <CardBase id="f" />
       <rect x="1" y="1" width="318" height="38" rx="16" className="ida-band" /><rect x="1" y="24" width="318" height="15" className="ida-band" />
       <circle cx="26" cy="20" r="9" className="ida-seal" />
       <rect x="44" y="13" width="92" height="6" rx="3" className="ida-band-ln" /><rect x="44" y="23" width="62" height="5" rx="2.5" className="ida-band-ln" />
@@ -111,11 +135,11 @@ function IdBackArt() {
   let x = 20
   return (
     <svg viewBox="0 0 320 202" aria-hidden>
-      <rect x="1" y="1" width="318" height="200" rx="16" className="ida-card" />
+      <CardBase id="b" />
+      <rect x="20" y="20" width="40" height="30" rx="6" className="ida-chip" transform="translate(242 0)" />
       <g className="ida-bar">{bars.map((w, i) => { const r = <rect key={i} x={x} y="20" width={w * 2} height="40" rx=".6" />; x += w * 2 + 3; return r })}</g>
-      <rect x="226" y="20" width="76" height="8" rx="4" className="ida-ln soft" /><rect x="226" y="36" width="56" height="8" rx="4" className="ida-ln soft" />
       <rect x="20" y="76" width="130" height="7" rx="3.5" className="ida-ln soft" /><rect x="20" y="92" width="96" height="7" rx="3.5" className="ida-ln soft" />
-      <rect x="10" y="118" width="300" height="74" rx="10" className="ida-mrz-bg" />
+      <rect x="1" y="116" width="318" height="85" className="ida-mrz-bg" clipPath="url(#cb)" />
       <text x="160" y="140" className="ida-mrz">IDJOR9900000000&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>
       <text x="160" y="160" className="ida-mrz">0001017F3001018JOR&lt;&lt;&lt;&lt;&lt;&lt;</text>
       <text x="160" y="180" className="ida-mrz">NAME&lt;&lt;SURNAME&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</text>

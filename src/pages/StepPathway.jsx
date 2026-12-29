@@ -99,7 +99,7 @@ function Result() {
         <>
           <Confetti />
           <div className="step-intro">
-            <span className="eyebrow">{L('نتيجتك جاهزة 🎉', 'Your result is ready 🎉')}</span>
+            <span className="eyebrow">{L('نتيجتك جاهزة', 'Your result is ready')}</span>
             <h1>{L('هذا المسار يشبهك', 'This pathway fits you')}</h1>
             <p>{L('بناءً على اهتماماتك وتخصصك. هو اقتراح فقط — اختر ما يناسبك.', 'Based on your interests and major. Only a suggestion — choose what suits you.')}</p>
           </div>
