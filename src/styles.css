@@ -1,8 +1,8 @@
 /* Colours from "Your Nomu Journey" — HTUx scheme (default) and AGF/Nomu scheme */
 :root {
-  --primary: #C8102E;
-  --primary-2: #E1333F;
-  --primary-deep: #8E0B21;
+  --primary: #E30645;
+  --primary-2: #F10C37;
+  --primary-deep: #9E0430;
   --ink: #2B2B2B;
   --tint: #FDECEF;
   --tint-2: #FFF6F7;
@@ -83,7 +83,7 @@ p { margin: 0; }
 .logo-sep { width: 1px; height: 26px; background: var(--line); }
 .swatches { display: flex; gap: 4px; padding: 4px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); }
 .swatch { width: 24px; height: 24px; border-radius: 50%; position: relative; transition: transform .15s; }
-.swatch-htux { background: conic-gradient(#C8102E 0 50%, #2B2B2B 0); }
+.swatch-htux { background: conic-gradient(#E30645 0 50%, #2B2B2B 0); }
 .swatch-agf { background: conic-gradient(#87189D 0 50%, #FF6A13 0); }
 .swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 .swatch:hover { transform: scale(1.08); }
@@ -1787,3 +1787,8 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 .story-cta:hover .cta-arrow { transform: translateX(-4px); }
 [dir="ltr"] .story-cta:hover .cta-arrow { transform: translateX(4px); }
 .story-body > .story-cta { display: flex; width: fit-content; margin-inline: auto; }
+.hero-center .watch-btn.icon-only .watch-ic { width: 46px; height: 46px; box-shadow: 0 0 0 5px rgba(255,255,255,.2), 0 8px 22px -8px rgba(0,0,0,.5); }
+.hero-center .watch-btn.icon-only .watch-ic svg { width: 15px; height: 15px; }
+/* stage + requirement icons: same thin line family as the numbers */
+.stage-ic { display: grid; place-items: center; color: var(--primary); padding: 0; }
+.req-ic { display: grid; place-items: center; color: var(--primary); margin-inline: auto; }
