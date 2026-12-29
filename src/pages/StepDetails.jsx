@@ -78,7 +78,7 @@ export default function StepDetails() {
         <div>
           <span className="eyebrow">{L(`${pg + 1} من ${PAGES1.length}`, `${pg + 1} of ${PAGES1.length}`)}</span>
           <h1>{tTitle}</h1>
-          <p>{tSub}</p>
+          {page.id !== 'scan' && <p>{tSub}</p>}
         </div>
       </div>
       <div className="p1-dots">{PAGES1.map((p, k) => <button key={p.id} type="button" aria-label={titles[p.id][1]} className={k < pg ? 'done' : k === pg ? 'cur' : ''} onClick={() => k < pg && go(k)} />)}</div>
@@ -106,8 +106,7 @@ export default function StepDetails() {
         <Field id="dob" label={L('تاريخ الميلاد', 'Date of birth')} err={errors.dob} hint={L('العمر المطلوب 18–35', 'Age 18–35')}>
           {text('dob', { type: 'date', dir: 'ltr', max: '2008-12-31', min: '1990-01-01' })}
         </Field>
-        <Field id="gender" label={L('الجنس', 'Gender')} err={errors.gender} full
-          hint={L('لمتابعة هدف 50% نساء فقط — لا يراه الذكاء الاصطناعي', 'Only to track the 50% women target — never seen by the AI')}>
+        <Field id="gender" label={L('الجنس', 'Gender')} err={errors.gender} full>
           <Chips value={i.gender} onChange={v => setInfo({ gender: v })} options={[['f', L('أنثى', 'Female')], ['m', L('ذكر', 'Male')]]} />
         </Field>
           </div></div>}
