@@ -6,6 +6,7 @@ import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age } from '../store.
 import { UNIVERSITIES, FACULTIES, GOVERNORATES, JO_UNIVERSITIES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
+import Combo from '../components/Combo.jsx'
 import { putFile, delFile, openFile, fmtSize } from '../files.js'
 
 const FAC_ICONS = { eng: Cog, it: Monitor, sci: FlaskConical, biz: ChartColumn, arts: BookOpen, edu: School, other: Ellipsis }
@@ -150,8 +151,10 @@ export default function StepDetails() {
         </Field>
         {i.uni === 'other' && (
           <Field id="uniOther" label={L('اسم جامعتك', 'Your university')} err={errors.uniOther} full>
-            <div className="input-ic"><School size={18} />{text('uniOther', { placeholder: L('ابحث أو اكتب اسم الجامعة', 'Search or type your university'), list: 'jo-unis', autoComplete: 'off' })}</div>
-            <datalist id="jo-unis">{JO_UNIVERSITIES.map(u => <option key={u[0]} value={L(u[0], u[1])} />)}</datalist>
+            <Combo id="uniOther" value={i.uniOther || ''} onChange={v => setInfo({ uniOther: v })} icon={School}
+              placeholder={L('ابحث عن جامعتك…', 'Search your university…')}
+              groups={{ pub: L('جامعات حكومية', 'Public universities'), prv: L('جامعات خاصة', 'Private universities') }}
+              items={JO_UNIVERSITIES.map(u => ({ value: L(u[0], u[1]), label: L(u[0], u[1]), sub: L(u[1], u[0]), group: u[2] }))} />
           </Field>
         )}
         <Field id="faculty" label={L('الكلية', 'Faculty')} err={errors.faculty} full>
@@ -174,11 +177,9 @@ export default function StepDetails() {
           </Field>
         )}
         <Field id="major" label={L('التخصص', 'Major')} err={errors.major} full>
-          <div className="input-ic">
-            <BookMarked size={18} />
-            {text('major', { placeholder: L('اكتب تخصصك أو اختر من الاقتراحات', 'Type your major or pick a suggestion'), list: 'majors' })}
-          </div>
-          <datalist id="majors">{(MAJORS[i.faculty] || []).map(m => <option key={m[0]} value={L(m[0], m[1])} />)}</datalist>
+          <Combo id="major" value={i.major || ''} onChange={v => setInfo({ major: v })} icon={BookMarked}
+            placeholder={L('ابحث أو اكتب تخصصك…', 'Search or type your major…')}
+            items={(MAJORS[i.faculty] || Object.values(MAJORS).flat()).map(m => ({ value: L(m[0], m[1]), label: L(m[0], m[1]), sub: L(m[1], m[0]) }))} />
           {MAJORS[i.faculty] && (
             <div className="sugg">
               {MAJORS[i.faculty].slice(0, 5).map(m => {
