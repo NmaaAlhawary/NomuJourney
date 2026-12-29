@@ -1707,3 +1707,43 @@ code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--
 .id-meta .id-btn { margin-top: auto; }
 .id-meta small:not(.ok):not(.warn) { min-height: 2.9em; }
 .apply-main .idscan-head { display: none; }
+
+/* the journey starts at the bottom of the hero, centred under the content (all widths) */
+.hero2 .journey-node.gutter-node { top: auto; bottom: 34px; inset-inline-start: auto; left: 50%; right: auto; transform: translateX(-50%); width: 44px; height: 44px; }
+@media (max-width: 559px) { .hero2 .journey-node.gutter-node { bottom: 26px; width: 40px; height: 40px; } }
+@media (min-width: 900px) { .hero2 .hero2-grid { padding-bottom: 70px; } }
+
+/* story: ticks + apply button centred */
+.story .hero-ticks { justify-content: center; }
+.story-body > .btn { display: flex; width: fit-content; margin-inline: auto; }
+
+/* phones: story text centred between equal gutters */
+@media (max-width: 559px) { .story .wrap { padding-inline-end: calc(16px + var(--jg)); } }
+/* eligibility: title beside the icon at every width */
+@media (min-width: 760px) { .elig-card { flex-direction: row; align-items: center; padding: 22px 24px; } }
+@media (min-width: 760px) { .elig { grid-template-columns: repeat(2, 1fr); } }
+/* the line passes behind the tinted FAQ background; only its ring shows */
+.ef-wrap .faq-sec { z-index: 2; }
+/* start node sits on the far side (left in Arabic), the line sweeps across to the story ring */
+.hero2 .journey-node.gutter-node { left: auto; right: auto; transform: none; inset-inline-end: calc(max(0px, (100% - 1160px) / 2) + 40px); }
+@media (max-width: 559px) { .hero2 .journey-node.gutter-node { inset-inline-end: 24px; } }
+/* start node on the right in Arabic (start side), mirrored in English */
+.hero2 .journey-node.gutter-node { inset-inline-end: auto; inset-inline-start: calc(max(0px, (100% - 1160px) / 2) + 40px); }
+@media (max-width: 559px) { .hero2 .journey-node.gutter-node { inset-inline-end: auto; inset-inline-start: 24px; } }
+/* FAQ: no ring — an invisible point keeps the line running down behind the FAQ background */
+.ring-dot2.ghost { visibility: hidden; }
+.faq-sec .eyebrow { position: relative; }
+/* phones: start node sits exactly on the line's gutter, so the line drops straight */
+@media (max-width: 559px) { .hero2 .journey-node.gutter-node { inset-inline-start: calc(16px + var(--jg) / 2 - 20px); } }
+.faq-sec .eyebrow::before { display: none; }
+.jl-stop { stop-color: var(--primary); }
+[data-brand="agf"] .jl-stop { stop-color: var(--accent); }
+.journey-svg .jl-tip { stroke-linejoin: round; transition: none; }
+.journey-svg .jl-draw { transition: none; }
+/* start node shows the HTUx X */
+.gutter-node .node-x { width: 58%; height: auto; display: block; }
+.hero2 .journey-node.gutter-node { background: #fff; }
+/* "Nomu in numbers": no ring — the line runs straight into the title */
+.line-title .lt-ring.bare { width: 14px; height: 2px; background: none !important; box-shadow: none !important; border: 0; }
+.line-title .lt-ring.bare::before, .line-title .lt-ring.bare::after { display: none; }
+.num-ic { display: inline-flex; }
