@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Copy, Check, Download, MessageCircle, Mail, Send, Video, PenLine, Star, Trash2, Trophy, Moon, FileText, ChevronLeft, ChevronRight, Keyboard, Link2, Tag, UserCheck, SkipForward, BellRing,
-  UserPlus, RotateCcw, Save, History, StickyNote, Settings, Users, Armchair, Megaphone, Clock, Ban, X,
-  RefreshCw, ListChecks,
+  Copy, Check, Download, MessageCircle, Mail, Send, Star, Trash2, Trophy, Moon, Link2, Tag, UserCheck, SkipForward, BellRing, UserPlus, RotateCcw, Save, History, StickyNote, Settings, Users, Armchair, Megaphone, Clock, Ban, X, RefreshCw, ListChecks,
 } from 'lucide-react'
 import { Kpi, Bars } from './Shell.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS } from '../data.js'
-import { AMBASSADORS, getSettings, saveSettings, DEFAULT_SETTINGS, getLog, logEvent, saveRating, resetStaffData, saveDecision, saveDecisions, sendSystemMessage, cache, saveTemplates, myRole } from './data.js'
-import { uniName, uniShort, Select, Status, Submission, ScorePill, waitQueue } from './Admin.jsx'
-import { openFile } from '../files.js'
-import { openExampleDoc } from './report.js'
+import { AMBASSADORS, getSettings, saveSettings, DEFAULT_SETTINGS, getLog, logEvent, resetStaffData, saveDecision, saveDecisions, sendSystemMessage, cache, saveTemplates, myRole } from './data.js'
+import { uniName, uniShort, Select, Status, ScorePill, waitQueue } from './Admin.jsx'
 import Icon from '../icons.jsx'
 import Dropdown from '../components/Dropdown.jsx'
 
@@ -29,15 +25,18 @@ export function Seats({ rows, cfg, go, onOpen, refresh }) {
   const { L, pw } = useApp()
   const count = (list, d) => list.filter(a => a.decision?.decision === d).length
   const accepted = rows.filter(a => a.decision?.decision === 'accept')
+  const maxCell = Math.max(1, ...Object.keys(PATHWAYS).flatMap(k => UNIS.map(u => rows.filter(a => a.pathway === k && a.info.uni === u).length)))
   return (
     <>
       <div className="dash-head"><h1>{L('المقاعد والمسارات', 'Seats & pathways')}</h1><p>{L(`${cfg.seatsPerUni} مقعداً لكل جامعة — اضغط أي خانة لفتح المتقدمين`, `${cfg.seatsPerUni} seats per university — tap any cell to open those applicants`)}</p></div>
       <div className="kpis">
         {UNIS.map(u => {
           const acc = accepted.filter(a => a.info.uni === u).length
-          return <Kpi key={u} icon={<Armchair size={20} />} value={`${cfg.seatsPerUni - acc}`} label={L(`مقعد متبقٍ · ${uniName(u, L)}`, `seats left · ${uniName(u, L)}`)} />
+          return <Kpi key={u} icon={<Armchair size={20} />} value={`${cfg.seatsPerUni - acc}`} label={L(`مقعد متبقٍ في ${uniShort(u)}`, `seats left at ${uniShort(u)}`)}
+            bar={(acc / cfg.seatsPerUni) * 100} sub={L(`${acc} من ${cfg.seatsPerUni} مشغول`, `${acc} of ${cfg.seatsPerUni} filled`)} />
         })}
-        <Kpi icon={<Clock size={20} />} value={count(rows, 'waitlist')} label={L('في قائمة الانتظار', 'on the waitlist')} tone="warn" />
+        <Kpi icon={<Clock size={20} />} value={count(rows, 'waitlist')} label={L('في قائمة الانتظار', 'on the waitlist')} tone="warn"
+          sub={L('مرتبة بالنقاط أسفل الصفحة', 'ranked by score below')} />
       </div>
       <section className="dcard">
         <div className="seat-table">
@@ -54,12 +53,12 @@ export function Seats({ rows, cfg, go, onOpen, refresh }) {
                 {UNIS.map(u => {
                   const c = inPath.filter(a => a.info.uni === u)
                   return (
-                    <button key={u} className="st-cell" onClick={() => go('applicants', { uni: u, path: k })} title={L('افتح المتقدمين', 'Open applicants')}>
-                      <b>{count(c, 'accept')}</b><small>{L('مقبول', 'acc.')} · {c.length} {L('طلب', 'apps')}</small>
+                    <button key={u} className={`st-cell ${c.length ? '' : 'empty'}`} style={{ '--h': c.length / maxCell }} onClick={() => go('applicants', { uni: u, path: k })} title={L('افتح المتقدمين', 'Open applicants')}>
+                      <b>{c.length}</b><small>{count(c, 'accept') ? L(`${count(c, 'accept')} مقبول`, `${count(c, 'accept')} accepted`) : L('طلب', 'applications')}</small>
                     </button>
                   )
                 })}
-                <span className="st-total"><b>{count(inPath, 'accept')}</b><small>{inPath.length}</small></span>
+                <span className="st-total"><b>{inPath.length}</b><small>{count(inPath, 'accept') ? L(`${count(inPath, 'accept')} مقبول`, `${count(inPath, 'accept')} accepted`) : L('طلب', 'apps')}</small></span>
               </div>
             )
           })}
@@ -154,11 +153,11 @@ export function Ambassadors({ rows, go }) {
       <div className="podium">
         {[1, 0, 2].map(n => ranked[n] && (
           <div key={ranked[n].code} className={`pod pod-${n + 1}`}>
-            <span className="pod-medal">{n + 1}</span>
+            <span className="pod-av">{L(ranked[n].nameAr, ranked[n].nameEn)[0]}<i>{n + 1}</i></span>
             <b>{L(ranked[n].nameAr, ranked[n].nameEn)}</b>
-            <small dir="ltr">{ranked[n].code}</small>
-            <span className="pod-n">{ranked[n].apps}<small>{L('طلب', 'referrals')}</small></span>
-            <span className="pod-bar" />
+            <small><bdi dir="ltr">{ranked[n].code}</bdi> · {uniName(ranked[n].uni, L)}</small>
+            <span className="pod-n"><bdi dir="ltr">{ranked[n].apps}</bdi> {L('طلب', 'referrals')}</span>
+            <span className="pod-step"><em>{n + 1}</em></span>
           </div>
         ))}
       </div>
@@ -244,7 +243,7 @@ export function Messages({ rows, preset, refresh }) {
             <button className="btn btn-primary btn-sm" disabled={!list.length} onClick={() => { sendSystemMessage(list.map(r => ({ ref: r.ref, text: fill(r) }))).catch(() => {}); setCopied('sys'); setTimeout(() => setCopied(''), 2500); refresh() }}>{copied === 'sys' ? <Check size={15} /> : <BellRing size={15} />} {copied === 'sys' ? L('أُرسلت عبر النظام', 'Sent through the system') : L(`إرسال عبر النظام (${list.length})`, `Send through the system (${list.length})`)}</button>
             <button className="btn btn-ghost btn-sm" disabled={!bcc.length} onClick={() => { location.href = `mailto:?bcc=${bcc.join(',')}&subject=${encodeURIComponent('Nomu South')}&body=${encodeURIComponent(text.replace(/\{name\}/g, ''))}`; logEvent('message', null, `${aud} · email × ${bcc.length}`); refresh() }}><Mail size={15} /> {L(`بريد جماعي (${bcc.length})`, `Email all (${bcc.length})`)}</button>
             <button className="btn btn-ghost btn-sm" disabled={!real.length} onClick={() => copy('nums', real.map(r => '+962' + r.info.phone).join('\n'))}>{copied === 'nums' ? <Check size={15} /> : <Copy size={15} />} {L('نسخ الأرقام', 'Copy numbers')}</button>
-            <button className="btn btn-primary btn-sm" disabled={!real.length} onClick={() => setWa(0)}><MessageCircle size={15} /> {L(`واتساب للجميع (${real.length})`, `WhatsApp all (${real.length})`)}</button>
+            <button className="btn btn-ghost btn-sm" disabled={!real.length} onClick={() => setWa(0)}><MessageCircle size={15} /> {L(`واتساب للجميع (${real.length})`, `WhatsApp all (${real.length})`)}</button>
             <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Download size={15} /> CSV</button>
             <button className="btn btn-ghost btn-sm" onClick={saveTpl}>{copied === 'tpl' ? <Check size={15} /> : <Save size={15} />} {L('حفظ كقالب', 'Save as template')}</button>
           </div>
@@ -279,99 +278,42 @@ export function Messages({ rows, preset, refresh }) {
   )
 }
 
-// ---------- Intro video / cover letter review ----------
-// One applicant at a time: watch or read, press 1–5, the next one opens by itself.
-export function Submissions({ rows, preset, onOpen, go, refresh }) {
-  const { L, pw } = useApp()
-  const [view, setView] = useState(preset?.view || 'torate')
-  const [kind, setKind] = useState('')
-  const views = {
-    torate: r => r.submission && !r.rating && !r.decision,
-    rated: r => r.submission && r.rating,
-    missing: r => !r.submission && !r.decision,
-  }
-  const list = rows.filter(r => views[view](r) && (!kind || r.submission?.kind === kind))
-    .sort((a, b) => view === 'rated' ? new Date(b.rating.at) - new Date(a.rating.at) : (a.submission?.at || a.submittedAt).localeCompare(b.submission?.at || b.submittedAt))
-  const [cur, setCur] = useState(null)
-  const idx = Math.max(0, list.findIndex(r => r.id === cur))
-  const a = view === 'missing' ? null : list[idx]
-  const rate = v => { if (!a) return; saveRating(a.id, v); setCur(view === 'torate' ? (list[idx + 1] || list[idx - 1])?.id : a.id); refresh() }
-  useEffect(() => {
-    const k = e => {
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || !a) return
-      if (/^[1-5]$/.test(e.key)) rate(+e.key)
-      if (e.key === 'ArrowDown' || e.key === 'j') setCur(list[idx + 1]?.id || a.id)
-      if (e.key === 'ArrowUp' || e.key === 'k') setCur(list[idx - 1]?.id || a.id)
-    }
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  })
-  const count = f => rows.filter(f).length
-  return (
-    <>
-      <div className="dash-head row">
-        <div><h1>{L('الفيديو والرسالة', 'Video & letter')}</h1><p>{L('كل متقدم يرسل فيديو تعريفياً (دقيقة) أو رسالة تعريفية — قيّمها من 1 إلى 5 وتصبح نقاط الدافعية', 'Each applicant sends a one-minute intro video or a cover letter — rate it 1–5 and it becomes the motivation score')}</p></div>
-        {view === 'missing' && <button className="btn btn-ghost btn-sm" onClick={() => go('messages', { audience: 'nosub' })}><Send size={16} /> {L('ذكّرهم', 'Remind them')}</button>}
-      </div>
-      <div className="filters-bar">
-        <div className="seg-tabs">
-          <button className={view === 'torate' ? 'on' : ''} onClick={() => { setView('torate'); setCur(null) }}>{L('بانتظار التقييم', 'To rate')} <em>{count(views.torate)}</em></button>
-          <button className={view === 'rated' ? 'on' : ''} onClick={() => { setView('rated'); setCur(null) }}>{L('تم تقييمها', 'Rated')} <em>{count(views.rated)}</em></button>
-          <button className={view === 'missing' ? 'on' : ''} onClick={() => { setView('missing'); setCur(null) }}>{L('لم يرسلوا', 'Not sent')} <em>{count(views.missing)}</em></button>
-        </div>
-        {view !== 'missing' && <Select value={kind} onChange={setKind} all={L('فيديو ورسائل', 'Videos and letters')} options={[['video', L('فيديو فقط', 'Videos only'), { icon: <Video size={15} /> }], ['letter', L('رسائل فقط', 'Letters only'), { icon: <PenLine size={15} /> }]]} />}
-      </div>
-
-      {a && (
-        <section className="dcard rv-card">
-          <div className="rv-head">
-            <i className={`av av-${a.info.gender}`}>{L(a.info.nameAr, a.info.nameEn)[0]}</i>
-            <button className="rv-who" onClick={() => onOpen(a.id, list.map(x => x.id))}><b>{L(a.info.nameAr, a.info.nameEn)}</b><small>{uniShort(a.info.uni)} · {pw(a.pathway).name} · <bdi dir="ltr">{a.ref}</bdi></small></button>
-            <span className="grow" />
-            <button className="icon-btn sm" disabled={idx === 0} onClick={() => setCur(list[idx - 1].id)} title={L('السابق (↑)', 'Previous (↑)')}><ChevronRight className="flip" size={16} /></button>
-            <small dir="ltr">{idx + 1}/{list.length}</small>
-            <button className="icon-btn sm" disabled={idx >= list.length - 1} onClick={() => setCur(list[idx + 1].id)} title={L('التالي (↓)', 'Next (↓)')}><ChevronLeft className="flip" size={16} /></button>
-          </div>
-          <div className="rv-body">
-            <Submission a={a} refresh={refresh} onRate={rate} />
-            <aside className="rv-side">
-              <h4>{L('مستندات للمقارنة', 'Documents to compare')}</h4>
-              {a.info.cv ? <button className="d-doc" onClick={() => a.info.cv.example ? openExampleDoc(a, a.info.cv) : openFile(a.info.cv.key)}>
-                <span className="d-doc-ic"><FileText size={16} /></span><span className="d-doc-txt"><b><bdi>{a.info.cv.name}</bdi></b><small>{L('السيرة الذاتية', 'CV')}</small></span></button>
-                : <p className="dash-muted small">{L('بدون سيرة ذاتية', 'No CV')}</p>}
-              <dl className="rv-facts">
-                <div><dt>{L('تحدّي البداية', 'Starter Sprint')}</dt><dd>{a.sprint}/7</dd></div>
-                <div><dt>{L('النقاط الآن', 'Score now')}</dt><dd>{a.s.total}</dd></div>
-                <div><dt>{L('السنة', 'Year')}</dt><dd>{a.info.year === 'grad' ? L('خريج/ة', 'Graduate') : a.info.year}</dd></div>
-              </dl>
-              <p className="rv-keys"><Keyboard size={14} /> {L('اضغط 1–5 للتقييم · ↑↓ للتنقل', 'Press 1–5 to rate · ↑↓ to move')}</p>
-            </aside>
-          </div>
-        </section>
-      )}
-
-      {!list.length && <div className="review-banner static"><Check size={18} /> <span>{view === 'torate' ? L('لا شيء بانتظار التقييم — أحسنتم!', 'Nothing waiting for a rating — well done!') : L('لا أحد هنا.', 'No one here.')}</span></div>}
-      {list.length > 0 && (
-        <section className="dcard rv-list">
-          {list.slice(0, 120).map(r => (
-            <button key={r.id} className={`rv-row ${a?.id === r.id ? 'on' : ''}`} onClick={() => view === 'missing' ? onOpen(r.id, list.map(x => x.id)) : setCur(r.id)}>
-              <span className="d-iv-ic">{!r.submission ? <Clock size={15} /> : r.submission.kind === 'video' ? <Video size={15} /> : <PenLine size={15} />}</span>
-              <span className="rv-n"><b>{L(r.info.nameAr, r.info.nameEn)}</b><small>{uniShort(r.info.uni)} · {pw(r.pathway).name}</small></span>
-              <span className="rv-stars">{r.rating ? <>{'★'.repeat(r.rating.v)}<i>{'★'.repeat(5 - r.rating.v)}</i></> : r.submission ? <small className="dash-muted">{L('بانتظار', 'waiting')}</small> : <small className="dash-muted">{L(`منذ ${r.waiting} يوم`, `${r.waiting}d since applying`)}</small>}</span>
-            </button>
-          ))}
-        </section>
-      )}
-    </>
-  )
-}
 // ---------- Activity log ----------
 const LOG_META = {
   decision: [Check, 'قرار', 'Decision'], clear: [X, 'إلغاء قرار', 'Decision cleared'], bulk: [Users, 'قرار جماعي', 'Bulk decision'],
   note: [StickyNote, 'ملاحظة', 'Note'], tag: [Tag, 'وسم', 'Tag'], waitlist: [UserCheck, 'من قائمة الانتظار', 'From the waitlist'], rating: [Star, 'تقييم فيديو/رسالة', 'Video/letter rating'],
   message: [Send, 'رسالة', 'Message'], settings: [Settings, 'إعدادات', 'Settings'], updated: [RefreshCw, 'تحديث من المتقدم', 'Applicant update'],
-  questions: [ListChecks, 'الأسئلة', 'Questions'],
+  applied: [UserPlus, 'طلب جديد', 'New application'], questions: [ListChecks, 'الأسئلة', 'Questions'],
 }
 const DEC_WORD = { accept: ['قبول', 'accept'], waitlist: ['انتظار', 'waitlist'], notnow: ['رفض', 'decline'], update: ['طلب تحديث', 'update request'] }
+const DEC_VERB = { accept: ['قبِل', 'accepted'], waitlist: ['وضع في قائمة الانتظار', 'waitlisted'], notnow: ['رفض', 'declined'], update: ['طلب تحديثاً من', 'asked for an update from'] }
+const TAG_NAME = { strong: ['قوي', 'Strong'], follow: ['متابعة', 'Follow up'], priority: ['أولوية', 'Priority'], docs: ['تحقق من المستندات', 'Check documents'], call: ['اتصل به', 'Call them'] }
+
+// one plain sentence per event: [verb before the applicant, chips after it]
+function describe(e, L) {
+  const [word, times] = (e.detail || '').split(' × ')
+  const n = times ? +times : null
+  switch (e.type) {
+    case 'decision': return [L(...(DEC_VERB[e.detail] || ['قرّر بشأن', 'decided on']))]
+    case 'clear': return [L('ألغى قرار', 'cleared the decision on')]
+    case 'bulk': return [L(`قرار جماعي: ${DEC_WORD[word]?.[0] || word} لـ ${n} طلب`, `bulk decision: ${DEC_WORD[word]?.[1] || word} for ${n} applications`)]
+    case 'waitlist': return [L(`نقل ${n} من قائمة الانتظار إلى القبول`, `moved ${n} up from the waitlist`)]
+    case 'note': return [L('أضاف ملاحظة على', 'added a note on')]
+    case 'tag': return n
+      ? [L(`وسم ${n} طلب`, `tagged ${n} applications`), [L(...(TAG_NAME[word] || [word, word]))]]
+      : [e.detail ? L('وسم', 'tagged') : L('أزال الوسوم عن', 'removed the tags from'), e.detail ? e.detail.split(', ').map(t => L(...(TAG_NAME[t] || [t, t]))) : []]
+    case 'rating': return [e.detail ? L('قيّم فيديو/رسالة', 'rated the video/letter of') : L('ألغى تقييم', 'cleared the rating of'), e.detail ? ['★'.repeat(+e.detail[0]) + ` ${e.detail}`] : []]
+    case 'message':
+      if (word === 'system') return [n === 1 ? L('أرسل رسالة عبر النظام إلى', 'sent a system message to') : L(`أرسل رسالة عبر النظام إلى ${n} متقدم`, `sent a system message to ${n} applicants`)]
+      return [L('أرسل رسالة إلى', 'messaged'), [e.detail.replace('WhatsApp', 'واتساب').replace('email', L('بريد', 'email'))]]
+    case 'settings': return [e.detail === 'team' ? L('عدّل فريق العمل', 'changed the team') : L('عدّل الإعدادات', 'changed the settings')]
+    case 'questions': return [e.detail === 'reset' ? L('أعاد الأسئلة الأصلية', 'restored the original questions') : L('عدّل أسئلة الاهتمام', 'edited the interest questions')]
+    case 'updated': return [L('حدّث طلبه', 'updated their application')]
+    case 'applied': return [L('قدّم طلباً جديداً', 'submitted an application')]
+    default: return [e.type, e.detail ? [e.detail] : []]
+  }
+}
+const TONE = { decision: 'ok', bulk: 'ok', waitlist: 'ok', clear: 'muted', note: 'info', tag: 'info', rating: 'warn', message: 'brand', settings: 'muted', questions: 'muted', updated: 'brand', applied: 'brand' }
 
 export function Activity({ rows, ver, onOpen }) {
   const { L } = useApp()
@@ -379,36 +321,49 @@ export function Activity({ rows, ver, onOpen }) {
   const log = useMemo(() => getLog(), [ver]) // eslint-disable-line react-hooks/exhaustive-deps
   const list = log.filter(e => !type || e.type === type)
   const who = id => rows.find(r => r.id === id)
+  const staffName = email => cache.staff.find(s => s.email === email)?.name || email
   const exportCSV = () => download('nomu-activity-log.csv', '﻿' + [['time', 'by', 'type', 'applicant', 'detail'].join(','),
     ...list.map(e => [e.at, e.by, e.type, who(e.id)?.ref || '', e.detail].map(esc).join(','))].join('\n'), 'text/csv;charset=utf-8')
+  const today = new Date().toISOString().slice(0, 10), yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10)
+  const days = list.slice(0, 300).reduce((m, e) => { const d = e.at.slice(0, 10); (m[d] ||= []).push(e); return m }, {})
+  const dayName = d => d === today ? L('اليوم', 'Today') : d === yday ? L('أمس', 'Yesterday') : new Date(d).toLocaleDateString(L('ar-JO', 'en-GB'), { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <>
       <div className="dash-head row">
-        <div><h1>{L('سجل النشاط', 'Activity log')}</h1><p>{L('كل قرار وملاحظة ورسالة — من قام بها ومتى', 'Every decision, note and message — who did it and when')}</p></div>
+        <div><h1>{L('سجل النشاط', 'Activity log')}</h1><p>{L('كل قرار وملاحظة ورسالة، من قام بها ومتى', 'Every decision, note and message: who did it and when')}</p></div>
         <button className="btn btn-ghost btn-sm" disabled={!list.length} onClick={exportCSV}><Download size={16} /> CSV</button>
       </div>
       <div className="filters-bar">
-        <Select value={type} onChange={setType} all={L('كل الأنواع', 'All types')} options={Object.entries(LOG_META).map(([k, m]) => [k, L(m[1], m[2])])} />
+        <Select value={type} onChange={setType} all={L('كل الأنواع', 'All types')} options={Object.entries(LOG_META).map(([k, [I, ar, en]]) => [k, L(ar, en), { icon: <I size={15} /> }])} />
       </div>
-      {!list.length && <div className="review-banner static"><History size={18} /> <span>{L('لا نشاط بعد — القرارات والملاحظات تظهر هنا.', 'No activity yet — decisions and notes show up here.')}</span></div>}
-      <div className="log">
-        {list.slice(0, 200).map((e, k) => {
-          const [I, ar, en] = LOG_META[e.type] || [History, e.type, e.type]
-          const a = who(e.id)
-          const [dw, times] = e.detail.split(' × ')
-          const detail = DEC_WORD[dw] ? L(...DEC_WORD[dw]) + (times ? ` × ${times}` : '') : e.detail
-          return (
-            <div className={`log-row t-${e.type} d-${e.detail}`} key={k}>
-              <span className="log-ic"><I size={15} /></span>
-              <span className="log-txt">
-                <b>{L(ar, en)}</b>{detail && <> · {detail}</>}
-                {a && <> · <button className="text-btn" onClick={() => onOpen(a.id, [a.id])}>{L(a.info.nameAr, a.info.nameEn)}</button></>}
-                <small dir="ltr">{e.by} · {e.at.slice(0, 16).replace('T', ' ')}</small>
-              </span>
-            </div>
-          )
-        })}
-      </div>
+      {!list.length && <div className="review-banner static"><History size={18} /> <span>{L('لا نشاط بعد. القرارات والملاحظات تظهر هنا.', 'No activity yet. Decisions and notes show up here.')}</span></div>}
+      {Object.entries(days).map(([d, items]) => (
+        <section className="log2" key={d}>
+          <h3>{dayName(d)} <small>{L(`${items.length} نشاط`, `${items.length} events`)}</small></h3>
+          <ol>
+            {items.map((e, k) => {
+              const [I] = LOG_META[e.type] || [History]
+              const a = who(e.id)
+              const [verb, chips = []] = describe(e, L)
+              const actor = e.by === 'applicant' ? null : staffName(e.by)
+              return (
+                <li key={k} className={`lg tone-${e.detail === 'notnow' ? 'muted' : e.detail === 'waitlist' ? 'warn' : TONE[e.type] || 'muted'}`}>
+                  <span className="lg-ic"><I size={16} /></span>
+                  <div className="lg-body">
+                    <p>
+                      {actor ? <b>{actor}</b> : a ? <button className="lg-who" onClick={() => onOpen(a.id, [a.id])}>{L(a.info.nameAr, a.info.nameEn)}</button> : <b>{L('متقدم', 'An applicant')}</b>}
+                      {' '}{verb}{' '}
+                      {actor && a && <button className="lg-who" onClick={() => onOpen(a.id, [a.id])}>{L(a.info.nameAr, a.info.nameEn)}</button>}
+                    </p>
+                    {chips.length > 0 && <span className="lg-chips">{chips.map((c, x) => <em key={x}>{c}</em>)}</span>}
+                  </div>
+                  <time dir="ltr" title={e.at}>{e.at.slice(11, 16)}</time>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
     </>
   )
 }
@@ -463,6 +418,7 @@ export function SettingsTab({ refresh }) {
         <section className="dcard span2">
           <h3>{L('أعضاء الفريق', 'Team members')}</h3>
           <div className="team">
+            <div className="tm tm-head" aria-hidden><span /><span>{L('العضو', 'Member')}</span><span>{L('الدور', 'Role')}</span><span>{L('الجامعة', 'University')}</span><span /></div>
             {f.team.map((m, k) => (
               <div className="tm" key={m.email}>
                 <i className="av">{m.name[0]}</i>

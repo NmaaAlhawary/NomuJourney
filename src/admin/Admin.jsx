@@ -16,7 +16,7 @@ import Questions from './Questions.jsx'
 import ReachMap from './ReachMap.jsx'
 import { exportExcel, openReport, openExampleDoc } from './report.js'
 import Dropdown from '../components/Dropdown.jsx'
-import { Seats, Ambassadors, Messages, Submissions, Activity, SettingsTab, download } from './AdminTabs.jsx'
+import { Seats, Ambassadors, Messages, Activity, SettingsTab, download } from './AdminTabs.jsx'
 import { QUIZ } from '../data.js'
 import Icon from '../icons.jsx'
 import { openFile, fmtSize, fetchFile } from '../files.js'
@@ -102,7 +102,6 @@ function Dashboard({ onOut }) {
   const tabs = [
     ['overview', <LayoutDashboard key="i" size={18} />, L('نظرة عامة', 'Overview')],
     ['applicants', <Users key="i" size={18} />, L('المتقدمون', 'Applicants'), rows.length],
-    ['videos', <Video key="i" size={18} />, L('فيديو ورسالة', 'Video & letter'), toRate || null],
     ['seats', <LayoutGrid key="i" size={18} />, L('المقاعد والمسارات', 'Seats & pathways')],
     ['ambassadors', <Megaphone key="i" size={18} />, L('السفراء', 'Ambassadors')],
     ['messages', <Send key="i" size={18} />, L('الرسائل', 'Messages')],
@@ -113,13 +112,13 @@ function Dashboard({ onOut }) {
   ]
   const current = open && rows.find(a => a.id === open)
   const go = (t, p = null) => { setPreset(p); setTab(t) }
-  const openFrom = (id, ids) => { setOrder(ids || []); setOpen(id) }
+  const [startTab, setStartTab] = useState('sum')
+  const openFrom = (id, ids, tab = 'sum') => { setOrder(ids || []); setStartTab(tab); setOpen(id) }
 
   return (
     <Shell title={L('الاختيار · نمو الجنوب', 'Selection · Nomu South')} role={L('الدورة 1', 'Intake 1')} tabs={tabs} tab={tab} setTab={t => go(t)} onSignOut={onOut}>
       {tab === 'overview' && <Overview rows={rows} cfg={cfg} needReview={needReview} go={go} onOpen={openFrom} />}
       {tab === 'applicants' && <Applicants key={JSON.stringify(preset)} rows={rows} cfg={cfg} preset={preset} onOpen={openFrom} refresh={refresh} go={go} />}
-      {tab === 'videos' && <Submissions key={JSON.stringify(preset)} rows={rows} preset={preset} onOpen={openFrom} go={go} refresh={refresh} />}
       {tab === 'seats' && <Seats rows={rows} cfg={cfg} go={go} onOpen={openFrom} refresh={refresh} />}
       {tab === 'ambassadors' && <Ambassadors rows={rows} go={go} />}
       {tab === 'messages' && <Messages key={JSON.stringify(preset)} rows={rows} preset={preset} refresh={refresh} />}
@@ -128,7 +127,7 @@ function Dashboard({ onOut }) {
       {tab === 'activity' && <Activity rows={rows} ver={ver} onOpen={openFrom} />}
       {tab === 'settings' && <SettingsTab refresh={refresh} />}
       <AnimatePresence>
-        {current && <Drawer key="drawer" a={current} rows={rows} order={order} cfg={cfg} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
+        {current && <Drawer key="drawer" a={current} rows={rows} order={order} cfg={cfg} startTab={startTab} onNav={setOpen} onClose={() => setOpen(null)} refresh={refresh}
           onDecide={(d, note, fields) => { saveDecision(current.id, d, note, false, fields); refresh() }} lang={S.lang} />}
       </AnimatePresence>
     </Shell>
@@ -197,7 +196,7 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
           <button onClick={() => go('applicants', { status: 'undecided', overdue: true })} className={overdue.length ? 'danger' : 'done'}>
             {overdue.length ? <Hourglass size={17} /> : <CircleCheck size={17} />}<span><b>{overdue.length}</b> {L(`قريبة من مهلة ${cfg.slaDays} أيام أو تجاوزتها`, `near or past the ${cfg.slaDays}-day deadline`)}</span><ChevronLeft className="flip" size={16} />
           </button>
-          <button onClick={() => go('videos')} className={toRate.length ? 'info' : 'done'}>
+          <button onClick={() => go('applicants', { docs: 'torate' })} className={toRate.length ? 'info' : 'done'}>
             <Video size={17} /><span><b>{toRate.length}</b> {L('فيديو أو رسالة بانتظار التقييم', 'videos or letters waiting for a rating')}</span><ChevronLeft className="flip" size={16} />
           </button>
           {free > 0 && <button onClick={() => go('seats')} className="info">
@@ -324,6 +323,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh, go }) {
     if (docs === 'video' && a.submission?.kind !== 'video') return false
     if (docs === 'letter' && a.submission?.kind !== 'letter') return false
     if (docs === 'nosub' && a.submission) return false
+    if (docs === 'torate' && !(a.submission && !a.rating && !a.decision)) return false
     if (tag && !a.tags.includes(tag)) return false
     if (overdue && (a.decision || a.waiting < cfg.slaDays - 2)) return false
     if (status === 'undecided' && a.decision) return false
@@ -367,7 +367,7 @@ function Applicants({ rows, cfg, preset, onOpen, refresh, go }) {
         <div className="filters-bar more">
           <Select value={gender} onChange={setGender} all={L('الجنس: الكل', 'Gender: all')} options={[['f', L('نساء', 'Women')], ['m', L('رجال', 'Men')]]} />
           <Select value={gov} onChange={setGov} all={L('كل المحافظات', 'All governorates')} options={GOVERNORATES.map(([v, a, e]) => [v, L(a, e)])} />
-          <Select value={docs} onChange={setDocs} all={L('المستندات: الكل', 'Documents: all')} options={[['cv', L('لديه سيرة ذاتية', 'Has CV')], ['nocv', L('بدون سيرة ذاتية', 'No CV')], ['linkedin', L('لديه LinkedIn', 'Has LinkedIn')], ['video', L('أرسل فيديو', 'Sent a video')], ['letter', L('أرسل رسالة', 'Sent a letter')], ['nosub', L('بلا فيديو أو رسالة', 'No video or letter')], ['flag', L('عليه علامة', 'Flagged')]]} />
+          <Select value={docs} onChange={setDocs} all={L('المستندات: الكل', 'Documents: all')} options={[['cv', L('لديه سيرة ذاتية', 'Has CV')], ['nocv', L('بدون سيرة ذاتية', 'No CV')], ['linkedin', L('لديه LinkedIn', 'Has LinkedIn')], ['torate', L('فيديو/رسالة بانتظار التقييم', 'Video/letter to rate')], ['video', L('أرسل فيديو', 'Sent a video')], ['letter', L('أرسل رسالة', 'Sent a letter')], ['nosub', L('بلا فيديو أو رسالة', 'No video or letter')], ['flag', L('عليه علامة', 'Flagged')]]} />
           <Select value={tag} onChange={setTag} all={L('الوسوم: الكل', 'Tags: all')} options={TAG_LIST.map(([k, ar, en, c]) => [k, L(ar, en), { color: c }])} />
           <label className="check-pill"><input type="checkbox" checked={overdue} onChange={e => setOverdue(e.target.checked)} /> <Hourglass size={14} /> {L('قريب من المهلة', 'Near deadline')}</label>
         </div>
@@ -397,8 +397,8 @@ function Applicants({ rows, cfg, preset, onOpen, refresh, go }) {
           <span>{L('النقاط', 'Score')}</span><span>{L('التحدي', 'Sprint')}</span><span>{L('اقتراح AI', 'AI suggests')}</span><span>{L('القرار', 'Decision')}</span>
         </div>
         {shown.map(a => (
-          <div role="button" tabIndex={0} className={`at-row ${sel.has(a.id) ? 'sel' : ''}`} key={a.id} onClick={() => onOpen(a.id, list.map(x => x.id))}
-            onKeyDown={e => { if (e.key === 'Enter') onOpen(a.id, list.map(x => x.id)) }}>
+          <div role="button" tabIndex={0} className={`at-row ${sel.has(a.id) ? 'sel' : ''}`} key={a.id} onClick={() => onOpen(a.id, list.map(x => x.id), docs === 'torate' ? 'sub' : 'sum')}
+            onKeyDown={e => { if (e.key === 'Enter') onOpen(a.id, list.map(x => x.id), docs === 'torate' ? 'sub' : 'sum') }}>
             <span className="at-name">
               <input type="checkbox" className="at-check" checked={sel.has(a.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(a.id)} aria-label={L('تحديد', 'Select')} />
               <i className={`av av-${a.info.gender}`}>{(L(a.info.nameAr, a.info.nameEn) || '?').trim()[0]}</i>
@@ -409,7 +409,13 @@ function Applicants({ rows, cfg, preset, onOpen, refresh, go }) {
                   {a.info.linkedin && <i title="LinkedIn"><BriefcaseBusiness size={11} /></i>}
                   {a.info.github && <i title="GitHub"><CodeXml size={11} /></i>}
                   {a.info.certs?.length > 0 && <i title={L('شهادات', 'Certificates')}><Award size={11} /> {a.info.certs.length}</i>}
-                  {a.submission && <i title={a.submission.kind === 'video' ? L('فيديو تعريفي', 'Intro video') : L('رسالة تعريفية', 'Cover letter')}>{a.submission.kind === 'video' ? <Video size={11} /> : <PenLine size={11} />}{a.rating && <> {a.rating.v}★</>}</i>}
+                  {a.submission
+                    ? <i className={`sub-pill ${a.rating ? 'rated' : 'wait'}`} title={a.submission.kind === 'video' ? L('فيديو تعريفي', 'Intro video') : L('رسالة تعريفية', 'Cover letter')}>
+                        {a.submission.kind === 'video' ? <Video size={11} /> : <PenLine size={11} />}
+                        {a.submission.kind === 'video' ? L('فيديو', 'Video') : L('رسالة', 'Letter')}
+                        {a.rating ? <b>★ {a.rating.v}</b> : <em>{L('للتقييم', 'to rate')}</em>}
+                      </i>
+                    : <i className="sub-pill none">{L('بلا فيديو/رسالة', 'No video/letter')}</i>}
                   {a.notes.length > 0 && <i title={L('ملاحظات', 'Notes')}><StickyNote size={11} /> {a.notes.length}</i>}
                   {a.tags.map(t => { const m = TAG_LIST.find(x => x[0] === t); return m && <i key={t} className="tag-dot" style={{ '--c': m[3] }} title={L(m[1], m[2])}>{L(m[1], m[2])}</i> })}
                 </span></small>
@@ -434,7 +440,7 @@ export function Select({ value, onChange, options, all }) {
   return <Dropdown className="sel-dd" value={value} onChange={onChange} options={options} all={all} />
 }
 export const ScorePill = ({ v }) => <span className={`score-pill ${v >= 68 ? 'hi' : v >= 52 ? 'mid' : 'lo'}`}>{v}</span>
-const SprintDots = ({ n }) => <span className="sprint-dots" title={`${n}/7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}<b>{n}/7</b></span>
+export const SprintDots = ({ n }) => <span className="sprint-dots" title={`${n}/7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}<b>{n}/7</b></span>
 export function Status({ d, solid }) {
   const { L } = useApp()
   const m = DEC_META[d]; if (!m) return null
@@ -628,10 +634,10 @@ function WaitPos({ a, rows, cfg }) {
 }
 
 // ---------- Drawer ----------
-function Drawer({ a, rows, order, cfg, onNav, onClose, onDecide, refresh }) {
+function Drawer({ a, rows, order, cfg, startTab = 'sum', onNav, onClose, onDecide, refresh }) {
   const { L, pw, isAr } = useApp()
   const [note, setNote] = useState(a.decision?.note || '')
-  const [dtab, setDtab] = useState('sum')
+  const [dtab, setDtab] = useState(startTab)
   const [upd, setUpd] = useState(null) // fields picked for an update request, while the panel is open
   // the panel stays open while moving between applicants; only its content changes
   useEffect(() => { setNote(a.decision?.note || ''); setUpd(null) }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -643,9 +649,14 @@ function Drawer({ a, rows, order, cfg, onNav, onClose, onDecide, refresh }) {
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowDown' || e.key === 'j') next && onNav(next)
       if (e.key === 'ArrowUp' || e.key === 'k') prev && onNav(prev)
+      // on the video/letter tab: 1–5 rates it; coming from the "to rate" list, the next applicant opens
+      if (dtab === 'sub' && a.submission && /^[1-5]$/.test(e.key)) {
+        saveRating(a.id, +e.key); refresh()
+        if (startTab === 'sub' && next) setTimeout(() => onNav(next), 250)
+      }
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [prev, next, onNav, onClose])
+  }, [prev, next, onNav, onClose, dtab, a, startTab, refresh])
   const p = a.s.parts
   const rubric = [
     [L('الالتزام', 'Commitment'), p.commitment, 30, L(`${a.sprint} من 7 أيام في تحدّي البداية`, `${a.sprint} of 7 Starter Sprint days`)],
@@ -675,7 +686,7 @@ function Drawer({ a, rows, order, cfg, onNav, onClose, onDecide, refresh }) {
           </div>
         </div>
         <div className="drawer-tabs" role="tablist">
-          {[['sum', L('الملخص', 'Summary')], ['sub', a.submission?.kind === 'letter' ? L('الرسالة', 'Letter') : L('الفيديو', 'Video')], ['docs', L('المستندات', 'Documents')], ['ans', L('الإجابات', 'Answers')], ['notes', L('الملاحظات', 'Notes') + (a.notes.length ? ` (${a.notes.length})` : '')]].map(([k, t]) => (
+          {[['sum', L('الملخص', 'Summary')], ['sub', (a.submission?.kind === 'letter' ? L('الرسالة', 'Letter') : L('الفيديو', 'Video')) + (a.submission && !a.rating ? ' •' : '')], ['docs', L('المستندات', 'Documents')], ['ans', L('الإجابات', 'Answers')], ['notes', L('الملاحظات', 'Notes') + (a.notes.length ? ` (${a.notes.length})` : '')]].map(([k, t]) => (
             <button key={k} role="tab" aria-selected={dtab === k} className={dtab === k ? 'on' : ''} onClick={() => setDtab(k)}>{t}</button>
           ))}
         </div>

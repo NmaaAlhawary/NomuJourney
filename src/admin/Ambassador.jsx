@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BellRing } from 'lucide-react'
 import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket, Link2, TrendingUp } from 'lucide-react'
 import Shell, { Kpi, CountUp, Bars, LoginCard } from './Shell.jsx'
+import { SprintDots } from './Admin.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
 import { demoApplicants, AMBASSADORS } from './data.js'
@@ -129,10 +130,14 @@ function AmbDashboard({ code, all, sent0, onOut }) {
           </section>
 
           <div className="kpis">
-            <Kpi icon={<Users size={20} />} value={mine.length} label={L('قدّموا برمزك', 'applied with your code')} />
-            <Kpi icon={<Flame size={20} />} value={inSprint} label={L('في تحدّي البداية', 'in the sprint')} />
-            <Kpi icon={<Check size={20} />} value={finished} label={L('أنهوا التحدّي', 'finished the sprint')} tone="ok" />
-            <Kpi icon={<UserCheck size={20} />} value={`${women}%`} label={L('نساء', 'women')} />
+            <Kpi icon={<Users size={20} />} value={mine.length} label={L('قدّموا برمزك', 'applied with your code')}
+              sub={rank === 1 ? L('أنت في المركز الأول', 'you are first') : L(`ينقصك ${ahead} للمركز ${rank - 1}`, `${ahead} more to reach #${rank - 1}`)} />
+            <Kpi icon={<Flame size={20} />} value={inSprint} label={L('في تحدّي البداية', 'in the sprint')}
+              bar={mine.length ? (inSprint / mine.length) * 100 : 0} sub={L(`${quiet.length} توقفوا يومين+`, `${quiet.length} paused 2+ days`)} />
+            <Kpi icon={<Check size={20} />} value={finished} label={L('أنهوا التحدّي', 'finished the sprint')} tone="ok"
+              bar={mine.length ? (finished / mine.length) * 100 : 0} sub={L(`من ${mine.length} متقدم`, `of ${mine.length} applicants`)} />
+            <Kpi icon={<UserCheck size={20} />} value={`${women}%`} label={L('نساء', 'women')} tone={women >= 50 ? 'ok' : ''}
+              bar={women} mark={50} sub={L('الهدف 50%', 'target 50%')} />
           </div>
 
           <div className="dash-grid">
@@ -163,12 +168,14 @@ function AmbDashboard({ code, all, sent0, onOut }) {
           <div className="dash-head row"><div><h1>{L('متقدّميّ', 'My applicants')}</h1><p>{L('من قدّم باستخدام رمزك وتقدّمه في تحدّي البداية — التذكير يصلهم كرسالة في النظام', 'Everyone who applied with your code and their sprint progress — nudges arrive as a system message')}</p></div>
             {mine.some(a => a.sprint < 7 && a.lastActive >= 2 && !sentToday(a)) && <button className="btn btn-primary btn-sm" onClick={() => nudge(mine.filter(a => a.sprint < 7 && a.lastActive >= 2))}><BellRing size={15} /> {L('ذكّر كل المتوقفين', 'Nudge everyone who paused')}</button>}</div>
           <div className="amb-list">
+            <div className="amb-row amb-lhead" aria-hidden><span /><span>{L('المتقدم', 'Applicant')}</span><span>{L('تحدّي البداية', 'Starter Sprint')}</span><span>{L('آخر نشاط', 'Last active')}</span><span>{L('الحالة', 'Status')}</span></div>
             {mine.sort((a, b) => b.sprint - a.sprint).map(a => (
               <div className="amb-row" key={a.id}>
                 <span className="q-av">{a.info.nameAr[0]}</span>
                 <div className="ar-main"><b>{L(a.info.nameAr, a.info.nameEn)}</b>
                   <small><span className={`mini-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={12} /></span> {pw(a.pathway).name}</small></div>
-                <div className="ar-sprint"><div className="spr-bar"><i style={{ width: `${(a.sprint / 7) * 100}%` }} /></div><small>{a.sprint}/7</small></div>
+                <div className="ar-sprint"><SprintDots n={a.sprint} /></div>
+                <small className="ar-last">{a.lastActive ? L(`قبل ${a.lastActive} يوم`, `${a.lastActive}d ago`) : L('اليوم', 'today')}</small>
                 {a.sprint === 7 ? <span className="status ok"><Check size={12} /> {L('أنهى', 'Done')}</span>
                   : a.lastActive >= 2 ? <NudgeBtn a={a} />
                     : <span className="status warn"><Flame size={12} /> {L('نشط', 'Active')}</span>}
