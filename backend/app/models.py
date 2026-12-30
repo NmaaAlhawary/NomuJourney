@@ -100,6 +100,18 @@ class Staff(Base):
     password_hash: Mapped[str] = mapped_column(String(256))
 
 
+class Ambassador(Base):
+    """Student ambassadors: a referral code per person, assigned to one university."""
+    __tablename__ = "ambassadors"
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name_ar: Mapped[str] = mapped_column(String(120))
+    name_en: Mapped[str] = mapped_column(String(120))
+    gender: Mapped[str] = mapped_column(String(1), default="f")
+    uni: Mapped[str] = mapped_column(String(16), index=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class StoredFile(Base):
     __tablename__ = "files"
     key: Mapped[str] = mapped_column(String(80), primary_key=True)

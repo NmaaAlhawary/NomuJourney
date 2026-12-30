@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Copy, Check, Download, MessageCircle, Mail, Send, Star, Trash2, Trophy, Moon, Link2, Tag, UserCheck, SkipForward, BellRing, UserPlus, RotateCcw, Save, History, StickyNote, Settings, Users, Armchair, Megaphone, Clock, Ban, X, RefreshCw, ListChecks,
+  Copy, Check, Download, MessageCircle, Mail, Send, Star, Trash2, Trophy, Moon, Link2, Tag, UserCheck, SkipForward, BellRing, Flame, Power, UserPlus, RotateCcw, Save, History, StickyNote, Settings, Users, Armchair, Megaphone, Clock, Ban, X, RefreshCw, ListChecks,
 } from 'lucide-react'
 import { Kpi, Bars } from './Shell.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS } from '../data.js'
-import { AMBASSADORS, getSettings, saveSettings, DEFAULT_SETTINGS, getLog, logEvent, resetStaffData, saveDecision, saveDecisions, sendSystemMessage, cache, saveTemplates, myRole } from './data.js'
+import { AMBASSADORS, activeAmbassadors, addAmbassador, updateAmbassador, streak, getSettings, saveSettings, DEFAULT_SETTINGS, getLog, logEvent, resetStaffData, saveDecision, saveDecisions, sendSystemMessage, cache, saveTemplates, myRole } from './data.js'
 import { uniName, uniShort, Select, Status, ScorePill, waitQueue } from './Admin.jsx'
 import Icon from '../icons.jsx'
 import Dropdown from '../components/Dropdown.jsx'
@@ -128,13 +128,15 @@ export function Ambassadors({ rows, go }) {
   const { L } = useApp()
   const [uni, setUni] = useState('')
   const [sort, setSort] = useState('apps')
-  const stats = AMBASSADORS.filter(a => !uni || a.uni === uni).map(a => {
+  const [, bump] = useState(0)
+  const stats = activeAmbassadors().filter(a => !uni || a.uni === uni).map(a => {
     const mine = rows.filter(r => r.info.referral === a.code)
     const last = mine.reduce((m, r) => r.submittedAt > m ? r.submittedAt : m, '')
     return {
       ...a, apps: mine.length, women: mine.filter(r => r.info.gender === 'f').length,
       sprint: mine.length ? Math.round((mine.filter(r => r.sprint === 7).length / mine.length) * 100) : 0,
       accepted: mine.filter(r => r.decision?.decision === 'accept').length, last,
+      streak: streak(mine.map(r => r.submittedAt.slice(0, 10))).current,
     }
   }).sort((a, b) => b[sort] - a[sort] || b.apps - a.apps)
   const referred = rows.filter(r => r.info.referral).length
@@ -148,7 +150,7 @@ export function Ambassadors({ rows, go }) {
   return (
     <>
       <div className="dash-head row">
-        <div><h1>{L('السفراء', 'Ambassadors')}</h1><p>{L('30 سفيراً · 10 في كل جامعة', '30 ambassadors · 10 per university')}</p></div>
+        <div><h1>{L('السفراء', 'Ambassadors')}</h1><p>{L(`${activeAmbassadors().length} سفيراً فعّالاً في ${UNIS.length} جامعات`, `${activeAmbassadors().length} active ambassadors across ${UNIS.length} universities`)}</p></div>
         <button className="btn btn-ghost btn-sm" onClick={exportCSV}><Download size={16} /> CSV</button>
       </div>
       <div className="kpis">
@@ -173,7 +175,7 @@ export function Ambassadors({ rows, go }) {
         <Select value={sort} onChange={setSort} options={[['apps', L('الترتيب: الطلبات', 'Sort: referrals')], ['accepted', L('الترتيب: المقبولون', 'Sort: accepted')], ['sprint', L('الترتيب: إكمال التحدي', 'Sort: sprint finished')]]} />
       </div>
       <div className="amb-table">
-        <div className="amb-row amb-head"><span>#</span><span>{L('السفير', 'Ambassador')}</span><span>{L('طلبات', 'Referrals')}</span><span>{L('نساء', 'Women')}</span><span>{L('أنهوا التحدي', 'Sprint done')}</span><span>{L('مقبولون', 'Accepted')}</span><span>{L('آخر طلب', 'Last referral')}</span><span>{L('رابط الإحالة', 'Referral link')}</span></div>
+        <div className="amb-row amb-head"><span>#</span><span>{L('السفير', 'Ambassador')}</span><span>{L('طلبات', 'Referrals')}</span><span>{L('نساء', 'Women')}</span><span>{L('أنهوا التحدي', 'Sprint done')}</span><span>{L('مقبولون', 'Accepted')}</span><span>{L('آخر طلب', 'Last referral')}</span><span>{L('السلسلة', 'Streak')}</span><span>{L('رابط الإحالة', 'Referral link')}</span></div>
         {stats.map((s, n) => {
           const isQuiet = quiet.includes(s)
           return (
@@ -185,12 +187,54 @@ export function Ambassadors({ rows, go }) {
               <span><span className="mini-bar"><i style={{ width: `${s.sprint}%` }} /></span> {s.sprint}%</span>
               <span>{s.accepted}</span>
               <span className={isQuiet ? 'amb-quiet' : ''} dir="ltr">{s.last ? s.last.slice(0, 10) : '—'}{isQuiet && <Moon size={12} />}</span>
+              <span><span className={`b-streak ${s.streak ? 'on' : ''}`}><Flame size={14} />{s.streak}</span></span>
               <span><button className="link-copy" title={linkFor(s.code)} onClick={e => { e.stopPropagation(); copy(s.code) }}>{copied === s.code ? <Check size={14} /> : <Link2 size={14} />} {copied === s.code ? L('تم النسخ', 'Copied') : L('نسخ', 'Copy')}</button></span>
             </div>
           )
         })}
       </div>
+      <ManageAmbassadors onChange={() => bump(x => x + 1)} />
     </>
+  )
+}
+
+// Assign ambassadors to universities: add one (the code follows the university), move one, switch one off.
+function ManageAmbassadors({ onChange }) {
+  const { L } = useApp()
+  const [f, setF] = useState({ nameAr: '', nameEn: '', gender: 'f', uni: 'ttu' })
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const [q, setQ] = useState('')
+  const run = async (key, fn) => { setBusy(key); setErr(''); try { await fn(); onChange() } catch (e) { setErr(e.message) } setBusy('') }
+  const add = e => { e.preventDefault(); if (!f.nameAr.trim()) return; run('add', async () => { await addAmbassador(f); setF({ ...f, nameAr: '', nameEn: '' }) }) }
+  const list = AMBASSADORS.filter(a => !q || [a.code, a.nameAr, a.nameEn].some(v => String(v || '').toLowerCase().includes(q.toLowerCase())))
+  return (
+    <section className="dcard amb-manage">
+      <div className="dcard-head"><h3><Users size={17} /> {L('إدارة السفراء والجامعات', 'Manage ambassadors and universities')}</h3>
+        <small className="dash-muted">{L('غيّر الجامعة من القائمة · الرمز يبقى كما هو', 'Change the university from the list · the code stays the same')}</small></div>
+      <form className="am-add" onSubmit={add}>
+        <input placeholder={L('الاسم بالعربية', 'Name in Arabic')} value={f.nameAr} onChange={e => setF({ ...f, nameAr: e.target.value })} dir="rtl" />
+        <input placeholder={L('الاسم بالإنجليزية', 'Name in English')} value={f.nameEn} onChange={e => setF({ ...f, nameEn: e.target.value })} dir="ltr" />
+        <Dropdown value={f.gender} onChange={gender => setF({ ...f, gender })} options={[['f', L('أنثى', 'Female')], ['m', L('ذكر', 'Male')]]} />
+        <Dropdown value={f.uni} onChange={u => setF({ ...f, uni: u })} options={UNIS.map(u => [u, uniName(u, L)])} />
+        <button className="btn btn-primary btn-sm" disabled={busy === 'add' || !f.nameAr.trim()}><UserPlus size={15} /> {L('إضافة سفير', 'Add ambassador')}</button>
+      </form>
+      {err && <p className="err-msg">{err}</p>}
+      <label className="search am-search"><input placeholder={L('ابحث بالاسم أو الرمز…', 'Search name or code…')} value={q} onChange={e => setQ(e.target.value)} /></label>
+      <div className="am-table">
+        <div className="am-row am-head" aria-hidden><span>{L('السفير', 'Ambassador')}</span><span>{L('الرمز', 'Code')}</span><span>{L('الجامعة', 'University')}</span><span>{L('الحالة', 'Status')}</span></div>
+        {list.map(a => (
+          <div className={`am-row ${a.active === false ? 'off' : ''}`} key={a.code}>
+            <span className="am-who"><i className={`b-av ${a.gender}`}>{L(a.nameAr, a.nameEn).trim()[0]}</i><span><b>{L(a.nameAr, a.nameEn)}</b><small>{L(a.nameEn, a.nameAr)}</small></span></span>
+            <bdi dir="ltr" className="am-code">{a.code}</bdi>
+            <Dropdown value={a.uni} onChange={u => run(a.code, () => updateAmbassador(a.code, { uni: u }))} options={UNIS.map(u => [u, uniName(u, L)])} />
+            <button className={`am-toggle ${a.active === false ? '' : 'on'}`} disabled={busy === a.code} onClick={() => run(a.code, () => updateAmbassador(a.code, { active: a.active === false }))}>
+              <Power size={14} /> {a.active === false ? L('متوقف', 'Off') : L('فعّال', 'Active')}
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

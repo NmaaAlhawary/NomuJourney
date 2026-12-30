@@ -3,7 +3,6 @@ import base64
 import hashlib
 import hmac
 import os
-import re
 
 from fastapi import Depends, Header, HTTPException
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
@@ -11,7 +10,6 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from .config import SECRET_KEY, TOKEN_MAX_AGE
 
 _tokens = URLSafeTimedSerializer(SECRET_KEY, salt="nomu-session")
-AMBASSADOR_CODE = re.compile(r"^(TTU|MUT|AHU)-(0[1-9]|10)$")
 
 
 def hash_password(pw: str) -> str:

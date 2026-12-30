@@ -6,9 +6,9 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from ..common import app_json, decision_json, get_setting, iso, log, message_json, put_setting, staff_json
+from ..common import UNI_PREFIX, amb_json, app_json, decision_json, get_setting, iso, log, message_json, put_setting, staff_json
 from ..db import get_db
-from ..models import Application, AppTags, Decision, LogEntry, Message, Note, Rating, Staff
+from ..models import Ambassador, Application, AppTags, Decision, LogEntry, Message, Note, Rating, Staff
 from ..security import hash_password, staff_admin, staff_editor, staff_user
 
 router = APIRouter(prefix="/api/admin")
@@ -38,6 +38,7 @@ def bootstrap(t: dict = Depends(staff_user), db: Session = Depends(get_db)):
         "templates": get_setting(db, "templates", {}),
         "quiz": get_setting(db, "quiz"),
         "staff": [staff_json(s) for s in db.scalars(select(Staff).order_by(Staff.email))],
+        "ambassadors": [amb_json(a) for a in db.scalars(select(Ambassador).order_by(Ambassador.code))],
     }
 
 
@@ -247,6 +248,61 @@ def save_staff(body: list[StaffIn], t: dict = Depends(staff_admin), db: Session 
     log(db, "settings", None, "team", t["s"])
     db.commit()
     return [staff_json(s) for s in db.scalars(select(Staff).order_by(Staff.email))]
+
+
+# ---------- ambassadors: add, move to another university, deactivate ----------
+class AmbIn(BaseModel):
+    nameAr: str
+    nameEn: str = ""
+    gender: str = "f"
+    uni: str
+
+
+def _next_code(db: Session, uni: str) -> str:
+    prefix = UNI_PREFIX[uni]
+    nums = [int(c.split("-")[1]) for c in db.scalars(select(Ambassador.code).where(Ambassador.code.like(f"{prefix}-%"))) if c.split("-")[1].isdigit()]
+    return f"{prefix}-{(max(nums) if nums else 0) + 1:02d}"
+
+
+@router.post("/ambassadors", status_code=201)
+def add_ambassador(body: AmbIn, t: dict = Depends(staff_admin), db: Session = Depends(get_db)):
+    if body.uni not in UNI_PREFIX or not body.nameAr.strip():
+        raise HTTPException(422, "Name and university are required")
+    a = Ambassador(code=_next_code(db, body.uni), name_ar=body.nameAr.strip(), name_en=body.nameEn.strip() or body.nameAr.strip(),
+                   gender=body.gender if body.gender in ("f", "m") else "f", uni=body.uni)
+    db.add(a)
+    log(db, "ambassador", None, f"added {a.code}", t["s"])
+    db.commit()
+    return amb_json(a)
+
+
+class AmbPatch(BaseModel):
+    nameAr: str | None = None
+    nameEn: str | None = None
+    uni: str | None = None
+    active: bool | None = None
+
+
+@router.patch("/ambassadors/{code}")
+def update_ambassador(code: str, body: AmbPatch, t: dict = Depends(staff_admin), db: Session = Depends(get_db)):
+    a = db.get(Ambassador, code)
+    if not a:
+        raise HTTPException(404, "No such ambassador")
+    if body.uni is not None:
+        if body.uni not in UNI_PREFIX:
+            raise HTTPException(422, "Unknown university")
+        if body.uni != a.uni:
+            log(db, "ambassador", None, f"{code} → {body.uni}", t["s"])
+        a.uni = body.uni
+    if body.nameAr is not None and body.nameAr.strip():
+        a.name_ar = body.nameAr.strip()
+    if body.nameEn is not None and body.nameEn.strip():
+        a.name_en = body.nameEn.strip()
+    if body.active is not None and body.active != a.active:
+        a.active = body.active
+        log(db, "ambassador", None, f"{code} {'on' if a.active else 'off'}", t["s"])
+    db.commit()
+    return amb_json(a)
 
 
 @router.post("/reset")
