@@ -52,7 +52,7 @@ export default function Landing() {
   const keys = ORDER.filter(k => filter === 'all' || PATHWAYS[k].area === filter)
 
   const stages = [
-    [BriefcaseBusiness, L('مسار نمو', 'Nomu Track'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات — لكل المشاركين.', 'Job-search skills, CV and interviews — for every learner.')],
+    [BriefcaseBusiness, L('مسار نمو', 'Nomu Track'), L('مهارات البحث عن عمل، والسيرة الذاتية، والمقابلات، لكل المشاركين.', 'Job-search skills, CV and interviews, for every learner.')],
     [Cpu, L('المسار التقني', 'Technical Track'), L('مسار تقني واحد من المسارات العشرة المجانية على HTUx.org.', 'One of the 10 free technical pathways on HTUx.org.')],
     [TrendingUp, L('مخرجات مهنية ايجابية', 'Positive Career Outcomes'), L('وظيفة، تدريب، عمل حر أو ترقية تعزز فرصك في سوق العمل.', 'A job, internship, freelance work or promotion.')],
   ]
@@ -112,7 +112,7 @@ export default function Landing() {
               'If you are a final-year university student or a graduate looking to grow your professional skills in engineering, IT or business, this initiative was designed for you.')}</p>
             <p className="story-text">
               {isAr ? <>تهدف هذه المبادرة إلى توفير <mark>٤ آلاف فرصة مجانية</mark> لتطوير مهارات الشباب والشابات من خريجي الجامعات الأردنية أو طلبة السنة الأخيرة، من خلال مسارات تعليمية مسرعة لا تتجاوز مدتها ستة أشهر، عبر منصة التعلم الرقمي <b>HTUX.org</b>. تشمل المبادرة تدريبًا تقنيًا متكاملاً ودعمًا لتطوير مهارات البحث عن عمل، لتحقيق <b>مخرجات مهنية إيجابية</b> تعزز من فرصك في سوق العمل.</>
-                : <>The initiative offers <mark>4,000 free places</mark> for young graduates of Jordanian universities and final-year students, through accelerated pathways of no more than six months on the <b>HTUX.org</b> digital learning platform — complete technical training plus job-search support, for <b>positive career outcomes</b>.</>}
+                : <>The initiative offers <mark>4,000 free places</mark> for young graduates of Jordanian universities and final-year students, through accelerated pathways of no more than six months on the <b>HTUX.org</b> digital learning platform: complete technical training plus job-search support, for <b>positive career outcomes</b>.</>}
             </p>
             <ul className="hero-ticks">
               <li><span className="tk-ic"><Sparkles size={15} /></span>{L('مجاني بالكامل', 'Fully free')}</li>
@@ -259,7 +259,7 @@ export default function Landing() {
       <section className="section tinted faq-sec">
         <div className="wrap faq-wrap">
           <motion.div className="sec-head" {...reveal}>
-            <span className="eyebrow"><span className="ring-dot2 ghost" ref={dropE.c} aria-hidden />FAQ</span>
+            <span className="eyebrow" aria-hidden><span className="ring-dot2 ghost" ref={dropE.c} /></span>
             <h2>{L('أسئلة شائعة', 'Common questions')}</h2>
           </motion.div>
           <Faq />
@@ -295,7 +295,7 @@ export default function Landing() {
           <div className="cta2-body">
             <span className="cta2-kicker"><Sparkles size={14} /> {L('٤ آلاف فرصة مجانية', '4,000 free places')}</span>
             <h2>{L('جاهز تبدأ رحلتك مع نمو؟', 'Ready to start your Nomu journey?')}</h2>
-            <p>{L('امسح هويتك، أجب عن 8 أسئلة، واختر مسارك — المقاعد محدودة.', 'Scan your ID, answer 8 questions, pick your pathway — seats are limited.')}</p>
+            <p>{L('امسح هويتك، أجب عن 8 أسئلة، واختر مسارك. المقاعد محدودة.', 'Scan your ID, answer 8 questions, pick your pathway. Seats are limited.')}</p>
             <div className="cta2-actions">
               <Link to="/apply/1" className="btn btn-white btn-lg">{applyLabel} <Arrow size={20} /></Link>
               <button className="btn btn-outline-light btn-lg" onClick={() => setVideo(true)}><Play size={16} fill="currentColor" /> {L('شاهد الفيديو', 'Watch the video')}</button>
