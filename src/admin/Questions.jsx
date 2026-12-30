@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ListChecks, Pencil, Trash2, Plus, ArrowUp, ArrowDown, RotateCcw, Save, X, CircleCheck, CircleAlert, CircleMinus, Info, Users,
-} from 'lucide-react'
+  ListChecks, Pencil, Trash2, Plus, ArrowUp, ArrowDown, RotateCcw, Save, X, CircleCheck, CircleAlert, CircleMinus, Info, Users, Shuffle, GitFork, Target } from 'lucide-react'
 import { Kpi, Bars } from './Shell.jsx'
 import { useApp, rankPathways } from '../store.jsx'
 import { PATHWAYS, QUIZ, QUIZ_DEFAULT, saveQuiz, quizEdited } from '../data.js'
@@ -91,13 +90,14 @@ export default function Questions({ rows }) {
         <Kpi icon={<CircleAlert size={20} />} value={stats.filter(s => s.verdict === 'weak').length} label={L('بحاجة لتحسين', 'need work')} tone="warn" />
       </div>
 
-      <div className="q-legend">
-        <Info size={16} />
-        <span>{L('كيف نقيس الفائدة:', 'How usefulness is measured:')}</span>
-        <span><b>{L('التوزيع', 'Spread')}</b> {L('هل تتوزع الإجابات على الخيارات؟', 'do answers split across the options?')}</span>
-        <span><b>{L('التمييز', 'Separation')}</b> {L('هل يشير كل خيار لمسارات مختلفة؟', 'does each option point to different pathways?')}</span>
-        <span><b>{L('التوافق', 'Match')}</b> {L('هل تتفق الإجابة مع المسار الذي اختاره المتقدم؟', 'does the answer agree with the pathway chosen?')}</span>
-      </div>
+      <section className="q-legend2" aria-label={L('كيف نقيس الفائدة', 'How usefulness is measured')}>
+        <h3><Info size={16} /> {L('كيف نقيس فائدة كل سؤال', 'How we measure each question')}</h3>
+        <div className="ql-items">
+          <div className="ql"><span className="ql-ic"><Shuffle size={18} /></span><div><b>{L('التوزيع', 'Spread')}</b><small>{L('هل تتوزع الإجابات على الخيارات؟', 'Do answers split across the options?')}</small></div></div>
+          <div className="ql"><span className="ql-ic"><GitFork size={18} /></span><div><b>{L('التمييز', 'Separation')}</b><small>{L('هل يشير كل خيار لمسارات مختلفة؟', 'Does each option point to different pathways?')}</small></div></div>
+          <div className="ql"><span className="ql-ic"><Target size={18} /></span><div><b>{L('التوافق', 'Match')}</b><small>{L('هل تتفق الإجابة مع المسار الذي اختاره المتقدم؟', 'Does the answer agree with the pathway chosen?')}</small></div></div>
+        </div>
+      </section>
 
       {editing === 'new' && <Editor q={{ ar: '', en: '', opts: [blankOpt(), blankOpt()] }} onCancel={() => setEditing(null)} onSave={q => { commit([...quiz, q], 'add'); setEditing(null) }} />}
 
