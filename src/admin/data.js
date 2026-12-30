@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   seatsPerUni: 350, acceptAt: 68, waitlistAt: 52, slaDays: 10,
   opens: '2027-01-10', closes: '2027-02-15', showDemo: true,
   // applications we aim for from each southern governorate (map on the overview)
-  reach: { karak: 120, tafilah: 70, maan: 60, aqaba: 50 },
+  reach: { karak: 120, tafilah: 70, maan: 60 },
 }
 // the team list comes from the staff table; everything else from the 'settings' row
 export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...cache.settings, team: cache.staff })
