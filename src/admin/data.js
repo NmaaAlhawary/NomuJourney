@@ -1,28 +1,47 @@
 // Data layer for the selection + ambassador dashboards.
-// No backend yet: real applications come from this browser's localStorage, and a seeded set of
-// EXAMPLE applicants (clearly labelled in the UI) fills the dashboards so the workflow can be shown.
-import { PATHWAYS, QUIZ } from '../data.js'
-import { rankPathways, readJSON, writeJSON, SUBMITTED } from '../store.jsx'
+// Real applications and all staff work live in Postgres behind the FastAPI backend. The dashboard loads
+// everything once (loadAdmin) into `cache` and reads from it synchronously; every change updates the cache
+// at once and is sent to the API in the background. A seeded set of EXAMPLE applicants (clearly labelled)
+// is generated here so the workflow can be shown — staff actions on them are stored in the database too.
+import { PATHWAYS, QUIZ, setQuiz } from '../data.js'
+import { rankPathways } from '../store.jsx'
+import { api, send, getToken } from '../api.js'
 
-export const DECISIONS = 'nomu-decisions-v1'
-export const NOTES = 'nomu-notes-v1'
-export const LOG = 'nomu-log-v1'
-export const INTERVIEWS = 'nomu-interviews-v1'
-export const SETTINGS = 'nomu-settings-v1'
+export const cache = { apps: [], decisions: {}, notes: {}, ratings: {}, tags: {}, log: [], inbox: {}, settings: {}, staff: [], templates: {}, me: null }
+const tok = () => getToken('staff')
+const nowIso = () => new Date().toISOString()
+
+export async function loadAdmin() {
+  const b = await api('/admin/bootstrap', { token: tok() })
+  Object.assign(cache, {
+    apps: b.applications, decisions: b.decisions, notes: b.notes, ratings: b.ratings, tags: b.tags, log: b.log,
+    inbox: b.inbox, settings: b.settings || {}, staff: b.staff, templates: b.templates || {}, me: b.me,
+  })
+  setQuiz(b.quiz)
+}
+
+// reviewer tags: [id, ar, en, colour]
+export const TAG_LIST = [
+  ['strong', 'قوي', 'Strong', '#1F9D55'], ['follow', 'متابعة', 'Follow up', '#3E5BD8'], ['priority', 'أولوية', 'Priority', '#C8102E'],
+  ['docs', 'تحقق من المستندات', 'Check documents', '#E59E16'], ['call', 'اتصل به', 'Call them', '#7A3FD1'],
+]
 
 // ---------- settings (editable in the dashboard) ----------
 export const DEFAULT_SETTINGS = {
   seatsPerUni: 350, acceptAt: 68, waitlistAt: 52, slaDays: 10,
   opens: '2027-01-10', closes: '2027-02-15', showDemo: true,
-  team: [
-    { name: 'Selection lead', email: 'selection@htux.org', role: 'admin', uni: 'all' },
-    { name: 'TTU activation team', email: 'ttu@htux.org', role: 'reviewer', uni: 'ttu' },
-    { name: 'Mutah activation team', email: 'mutah@htux.org', role: 'reviewer', uni: 'mutah' },
-    { name: 'AHU activation team', email: 'ahu@htux.org', role: 'reviewer', uni: 'ahu' },
-  ],
+  // applications we aim for from each southern governorate (map on the overview)
+  reach: { karak: 120, tafilah: 70, maan: 60, aqaba: 50 },
 }
-export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...(readJSON(SETTINGS) || {}) })
-export const saveSettings = patch => { writeJSON(SETTINGS, { ...getSettings(), ...patch }); logEvent('settings', null, Object.keys(patch).join(', ')) }
+// the team list comes from the staff table; everything else from the 'settings' row
+export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...cache.settings, team: cache.staff })
+export async function saveSettings(patch) {
+  const { team, ...rest } = patch
+  if (team) cache.staff = await api('/admin/staff', { method: 'PUT', token: tok(), body: team })
+  cache.settings = { ...cache.settings, ...rest }
+  await api('/admin/settings', { method: 'PUT', token: tok(), body: cache.settings })
+  logLocal('settings', null, Object.keys(patch).join(', '))
+}
 export const SEATS_PER_UNI = 350
 export const UNI_PREFIX = { ttu: 'TTU', mutah: 'MUT', ahu: 'AHU' }
 // example ambassadors: one named student per code (fixed, so names never change between visits)
@@ -99,17 +118,34 @@ export function demoApplicants() {
       pathway: chosen,
       sprint, lastActive: Math.min(day, Math.floor(r() * 4)),
       motivation: Math.round(40 + r() * 55),
+      submission: demoSubmission(n, day),
       flag: r() < 0.035 ? 'dup' : r() < 0.05 ? 'copied' : null,
     })
   }
-  return (_demo = out)
+  // no video or letter yet → nothing to judge motivation on
+  return (_demo = out.map(a => a.submission ? a : { ...a, motivation: null }))
 }
 
-// ---------- real applications from this device ----------
+// Every applicant sends ONE of: a one-minute intro video or a short cover letter (statement of intent).
+// Separate seed so the rest of the example data stays the same.
+const LETTERS = [
+  ['أعيش في الكرك وأحلم بالعمل في التقنية دون أن أترك مدينتي. أريد هذا المسار لأنه يعطيني مهارة حقيقية أستطيع العمل بها عن بُعد، وأنا مستعد لساعات التدريب كلها.', 'I live in Karak and want a tech career without leaving my city. This pathway gives me a real skill I can work with remotely, and I am ready for every training hour.'],
+  ['جرّبت تعلّم البرمجة وحدي من يوتيوب وتوقفت أكثر من مرة. أحتاج برنامجاً منظماً وزملاء يكملون معي، وأعدكم أن أكمل الأيام السبعة وما بعدها.', 'I tried learning to code alone from YouTube and stopped more than once. I need a structured programme and peers who keep going with me — I promise to finish the seven days and beyond.'],
+  ['أنا في سنتي الأخيرة ولا أعرف بعد أين أبدأ. أحب حل المشكلات وأريد أن أفهم كيف تُبنى الأنظمة.', 'I am in my final year and still don’t know where to start. I like solving problems and want to understand how systems are built.'],
+  ['أريد أن أكون أول من يعمل في هذا المجال في عائلتي، وأن أعود لأعلّم طلاب مدرستي ما تعلمته.', 'I want to be the first in my family to work in this field, and to go back and teach the students at my old school what I learn.'],
+  ['سمعت عن البرنامج من صديق وأحببت فكرته.', 'I heard about the programme from a friend and liked the idea.'],
+]
+function demoSubmission(n, day) {
+  const r = rng(9000 + n)
+  if (r() < 0.2 || day === 0) return null
+  const at = new Date(Date.now() - Math.floor(r() * day) * 864e5).toISOString()
+  return r() < 0.55 ? { kind: 'video', secs: 40 + Math.floor(r() * 35), at, example: true }
+    : { kind: 'letter', text: LETTERS[Math.floor(r() * LETTERS.length)], at, example: true }
+}
+
+// ---------- real applications (from the API) ----------
 export function realApplicants() {
-  return (readJSON(SUBMITTED) || []).map((a, i) => ({
-    ...a, id: `R${i + 1}`, demo: false, sprint: 0, lastActive: 0, motivation: null, flag: null,
-  }))
+  return cache.apps.map(a => ({ ...a, demo: false, motivation: null, flag: null }))
 }
 
 // ---------- rubric (from the design document) ----------
@@ -119,7 +155,8 @@ export function score(a) {
   const careerByYear = { grad: 15, 5: 13, 4: 12, 3: 7, 2: 4, 1: 3 }
   const parts = {
     commitment: Math.round((a.sprint / 7) * 30),
-    motivation: a.motivation == null ? 0 : Math.round((a.motivation / 100) * 25),
+    // the team's rating (1–5) replaces the AI estimate once someone has watched/read it
+    motivation: a.rating ? Math.round((a.rating.v / 5) * 25) : a.motivation == null ? 0 : Math.round((a.motivation / 100) * 25),
     fit: Math.round((Math.min(100, fitPct) / 100) * 20),
     career: careerByYear[a.info.year] ?? 6,
     priorities: (a.info.gender === 'f' ? 5 : 0) + (['karak', 'tafilah', 'maan'].includes(a.info.gov) ? 5 : 0),
@@ -133,71 +170,126 @@ export function score(a) {
 }
 
 export function allApplicants() {
-  const dec = readJSON(DECISIONS) || {}, notes = readJSON(NOTES) || {}, iv = readJSON(INTERVIEWS) || {}
+  const { decisions: dec, notes, ratings: rt, tags } = cache
   const { showDemo } = getSettings()
-  return [...realApplicants(), ...(showDemo ? demoApplicants() : [])].map(a => ({
-    ...a, s: score(a), decision: dec[a.id] || null, notes: notes[a.id] || [], interview: iv[a.id] || null,
+  const base = [...realApplicants(), ...(showDemo ? demoApplicants() : [])]
+  const checks = fraudChecks(base)
+  return base.map(a => {
+    const c = checks[a.id] || []
+    const flag = a.flag || (c.some(x => x.type === 'letter') ? 'copied' : c.length ? 'dup' : null)
+    return { ...a, rating: rt[a.id] || null, checks: c, flag }
+  }).map(a => ({
+    ...a, s: score(a), decision: dec[a.id] || null, notes: notes[a.id] || [], tags: tags[a.id] || [],
     waiting: Math.floor((Date.now() - new Date(a.submittedAt)) / 864e5),
   }))
 }
 
-// ---------- who is signed in (demo: from the login form) ----------
-export const staff = () => { try { const v = sessionStorage.getItem('nomu-admin-session'); return v && v.includes('@') ? v : 'selection@htux.org' } catch { return 'selection@htux.org' } }
+// ---------- who is signed in ----------
+export const staff = () => cache.me?.email || (() => { try { return sessionStorage.getItem('nomu-admin-session') || '' } catch { return '' } })()
+export const myRole = () => cache.me?.role || 'viewer'
 
 // ---------- activity log ----------
-export function logEvent(type, id, detail = '') {
-  const log = readJSON(LOG) || []
-  log.unshift({ type, id, detail, by: staff(), at: new Date().toISOString() })
-  writeJSON(LOG, log.slice(0, 500))
+// the server writes the log for every change; logLocal mirrors it so the screen updates without a reload
+function logLocal(type, id, detail = '') {
+  cache.log.unshift({ type, id, detail, by: staff(), at: nowIso() })
+  cache.log = cache.log.slice(0, 500)
 }
-export const getLog = () => readJSON(LOG) || []
+// events that only the browser knows about (a WhatsApp chat opened, an email drafted)
+export function logEvent(type, id, detail = '') {
+  logLocal(type, id, detail)
+  send('/admin/log', { method: 'POST', token: tok(), body: { type, id, detail } }).catch(() => {})
+}
+export const getLog = () => cache.log
 
 export function saveDecision(id, decision, note = '', silent, fields) {
-  const dec = readJSON(DECISIONS) || {}
-  if (decision) dec[id] = { decision, note, ...(fields ? { fields } : {}), by: staff(), at: new Date().toISOString() }
-  else delete dec[id]
-  writeJSON(DECISIONS, dec)
-  if (!silent) logEvent(decision ? 'decision' : 'clear', id, decision || '')
+  if (decision) cache.decisions[id] = { decision, note, ...(fields ? { fields } : {}), by: staff(), at: nowIso() }
+  else delete cache.decisions[id]
+  if (!silent) logLocal(decision ? 'decision' : 'clear', id, decision || '')
+  send(`/admin/decisions/${encodeURIComponent(id)}`, { method: 'PUT', token: tok(), body: { decision, note, fields: fields || null, silent: !!silent } }).catch(() => {})
 }
-export function saveDecisions(ids, decision) {
-  ids.forEach(id => saveDecision(id, decision, '', true))
-  logEvent('bulk', null, `${decision} × ${ids.length}`)
+export function saveDecisions(ids, decision, note = '', logType = 'bulk') {
+  ids.forEach(id => { if (decision) cache.decisions[id] = { decision, note, by: staff(), at: nowIso() }; else delete cache.decisions[id] })
+  logLocal(logType, null, `${decision} × ${ids.length}`)
+  send('/admin/decisions/bulk', { method: 'POST', token: tok(), body: { ids, decision, note, log_type: logType } }).catch(() => {})
 }
 
 export function addNote(id, text) {
-  const all = readJSON(NOTES) || {}
-  all[id] = [...(all[id] || []), { text, by: staff(), at: new Date().toISOString() }]
-  writeJSON(NOTES, all); logEvent('note', id)
+  cache.notes[id] = [...(cache.notes[id] || []), { text, by: staff(), at: nowIso() }]
+  logLocal('note', id)
+  send(`/admin/notes/${encodeURIComponent(id)}`, { method: 'POST', token: tok(), body: { text } }).catch(() => {})
 }
 
-export function saveInterview(id, iv) {
-  const all = readJSON(INTERVIEWS) || {}
-  if (iv) all[id] = iv; else delete all[id]
-  writeJSON(INTERVIEWS, all); logEvent(iv ? 'interview' : 'interview-cancel', id, iv ? `${iv.date} ${iv.time}` : '')
+// ---------- duplicate & fraud checks ----------
+// Same national ID, phone or email on two applications, or the same cover letter word for word.
+// Example letters are shared templates, so only real letters are compared.
+export function fraudChecks(list) {
+  const norm = { nid: v => String(v || '').replace(/\D/g, ''), phone: v => String(v || '').replace(/\D/g, '').slice(-9), email: v => String(v || '').trim().toLowerCase() }
+  const out = {}
+  const add = (type, ids) => ids.forEach(id => (out[id] ||= []).push({ type, with: ids.filter(x => x !== id) }))
+  for (const k of ['nid', 'phone', 'email']) {
+    const by = {}
+    list.forEach(a => { const v = norm[k](a.info[k]); if (v.length >= 6) (by[v] ||= []).push(a.id) })
+    Object.values(by).filter(ids => ids.length > 1).forEach(ids => add(k, ids))
+  }
+  const letters = {}
+  list.forEach(a => {
+    const t = a.submission?.kind === 'letter' && !a.submission.example && String(a.submission.text?.[0] || a.submission.text || '').replace(/\s+/g, ' ').trim()
+    if (t && t.length > 40) (letters[t] ||= []).push(a.id)
+  })
+  Object.values(letters).filter(ids => ids.length > 1).forEach(ids => add('letter', ids))
+  return out
 }
 
-export function resetStaffData() { [DECISIONS, NOTES, LOG, INTERVIEWS].forEach(k => localStorage.removeItem(k)) }
+export function saveTags(id, list) {
+  if (list.length) cache.tags[id] = list; else delete cache.tags[id]
+  logLocal('tag', id, list.join(', '))
+  send(`/admin/tags/${encodeURIComponent(id)}`, { method: 'PUT', token: tok(), body: { tags: list } }).catch(() => {})
+}
+export function bulkTag(ids, tag) {
+  ids.forEach(id => { const t = new Set(cache.tags[id] || []); t.add(tag); cache.tags[id] = [...t] })
+  logLocal('tag', null, `${tag} × ${ids.length}`)
+  send('/admin/tags/bulk', { method: 'POST', token: tok(), body: { ids, tag } }).catch(() => {})
+}
+
+// team rating of the intro video / cover letter: 1–5, or null to clear
+export function saveRating(id, v) {
+  if (v) cache.ratings[id] = { v, by: staff(), at: nowIso() }; else delete cache.ratings[id]
+  logLocal('rating', id, v ? `${v}/5` : '')
+  send(`/admin/ratings/${encodeURIComponent(id)}`, { method: 'PUT', token: tok(), body: { v: v || null } }).catch(() => {})
+}
+
+// ---------- system messages (in-app inbox, keyed by application reference) ----------
+// The selection team sends here (ambassadors through their own endpoint); the applicant reads them on the status page.
+export function sendSystemMessage(list) {
+  const at = nowIso()
+  list.forEach(({ ref, text }) => { (cache.inbox[ref] ||= []).push({ id: `local-${at}-${ref}`, from: 'team', by: staff(), text, at, read: false }) })
+  logLocal('message', list.length === 1 ? list[0].ref : null, `system × ${list.length}`)
+  return send('/admin/messages', { method: 'POST', token: tok(), body: { items: list } })
+}
+export const getInbox = ref => cache.inbox[ref] || []
+
+export async function saveTemplates(t) {
+  cache.templates = t
+  await send('/admin/templates', { method: 'PUT', token: tok(), body: t })
+}
+
+export async function resetStaffData() {
+  await api('/admin/reset', { method: 'POST', token: tok() })
+  Object.assign(cache, { decisions: {}, notes: {}, ratings: {}, tags: {}, log: [], inbox: {} })
+}
 
 export function toCSV(rows) {
-  const head = ['ref', 'name_ar', 'name_en', 'national_id', 'gender', 'phone', 'email', 'university', 'faculty', 'year', 'governorate', 'pathway', 'ambassador', 'cv', 'linkedin', 'github', 'portfolio', 'certificates', 'sprint_days', 'score', 'ai_suggests', 'decision', 'example_data']
+  const head = ['ref', 'name_ar', 'name_en', 'national_id', 'gender', 'phone', 'email', 'university', 'faculty', 'year', 'governorate', 'pathway', 'ambassador', 'cv', 'linkedin', 'github', 'portfolio', 'certificates', 'sprint_days', 'video_or_letter', 'motivation_rating', 'tags', 'checks', 'score', 'ai_suggests', 'decision', 'example_data']
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const lines = rows.map(a => [a.ref, a.info.nameAr, a.info.nameEn, a.info.nid, a.info.gender, a.info.phone ? '+962' + a.info.phone : '', a.info.email, a.info.uni, a.info.faculty, a.info.year, a.info.gov, PATHWAYS[a.pathway].en.name, a.info.referral, a.info.cv?.name, a.info.linkedin, a.info.github, a.info.portfolio, (a.info.certs || []).map(c => c.name).join('; '), a.sprint, a.s.total, a.s.suggest, a.decision?.decision || '', a.demo ? 'yes' : 'no'].map(esc).join(','))
+  const lines = rows.map(a => [a.ref, a.info.nameAr, a.info.nameEn, a.info.nid, a.info.gender, a.info.phone ? '+962' + a.info.phone : '', a.info.email, a.info.uni, a.info.faculty, a.info.year, a.info.gov, PATHWAYS[a.pathway].en.name, a.info.referral, a.info.cv?.name, a.info.linkedin, a.info.github, a.info.portfolio, (a.info.certs || []).map(c => c.name).join('; '), a.sprint, a.submission?.kind || '', a.rating ? `${a.rating.v}/5` : '', (a.tags || []).join('; '), (a.checks || []).map(c => c.type).join('; '), a.s.total, a.s.suggest, a.decision?.decision || '', a.demo ? 'yes' : 'no'].map(esc).join(','))
   return '﻿' + [head.join(','), ...lines].join('\n')
 }
 
-// applicant side: look up the decision for a submitted application by its reference number
-export function decisionForRef(ref) {
-  const list = readJSON(SUBMITTED) || [], i = list.findIndex(x => x.ref === ref)
-  if (i < 0) return null
-  return { rec: list[i], id: `R${i + 1}`, decision: (readJSON(DECISIONS) || {})[`R${i + 1}`] || null }
+// applicant side: reference + national ID → application, decision and system messages (from the API).
+// Example applicants are generated in the browser, so their record comes from here and only staff data from the server.
+export async function lookupStatus(ref, nid) {
+  const demo = demoApplicants().find(x => x.ref === ref && x.info.nid === nid)
+  const r = await api('/status', { method: 'POST', body: { ref, nid, demo_id: demo?.id || null } })
+  return { rec: r.application || { ...demo, nid: demo.info.nid }, decision: r.decision, inbox: r.messages, token: r.token, demo: !!demo }
 }
-// applicant re-submitted after an update request: replace the record, clear the request, log it
-export function resubmit(ref, record) {
-  const list = readJSON(SUBMITTED) || [], i = list.findIndex(x => x.ref === ref)
-  if (i < 0) return false
-  list[i] = { ...list[i], ...record, ref, submittedAt: list[i].submittedAt, updatedAt: new Date().toISOString() }
-  writeJSON(SUBMITTED, list)
-  const dec = readJSON(DECISIONS) || {}; delete dec[`R${i + 1}`]; writeJSON(DECISIONS, dec)
-  const log = readJSON(LOG) || []; log.unshift({ type: 'updated', id: `R${i + 1}`, detail: '', by: 'applicant', at: new Date().toISOString() }); writeJSON(LOG, log.slice(0, 500))
-  return list[i]
-}
+

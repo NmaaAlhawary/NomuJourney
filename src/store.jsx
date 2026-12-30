@@ -98,6 +98,9 @@ export function validateInfo(i, L) {
   if (i.uni === 'other' && !(i.uniOther || '').trim()) e.uniOther = L('اختر جامعتك من القائمة أو اكتب اسمها', 'Pick your university or type its name')
   if (i.faculty === 'other' && !(i.facultyOther || '').trim()) e.facultyOther = req
   if (!i.cv) e.cv = L('ارفع سيرتك الذاتية (صفحة واحدة تكفي)', 'Upload your CV (one page is fine)')
+  if (!i.intro?.kind) e.intro = L('اختر: فيديو تعريفي أو رسالة تعريفية', 'Choose: an intro video or a cover letter')
+  else if (i.intro.kind === 'video' && !i.intro.file) e.intro = L('ارفع الفيديو (دقيقة واحدة)', 'Upload your video (one minute)')
+  else if (i.intro.kind === 'letter' && (i.intro.text || '').trim().length < 80) e.intro = L('اكتب 80 حرفاً على الأقل: لماذا تريد هذا البرنامج؟', 'Write at least 80 characters: why do you want this programme?')
   if (i.linkedin && !/^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s/?]+\/?(\?\S*)?$/i.test(i.linkedin.trim())) e.linkedin = L('رابط لينكدإن بالشكل linkedin.com/in/اسمك', 'Use the form linkedin.com/in/your-name')
   for (const k of ['github', 'portfolio']) if (i[k] && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(i[k].trim())) e[k] = L('رابط غير صحيح', 'Invalid link')
   if (!i.jordanian) e.jordanian = L('البرنامج مخصص للأردنيين', 'The programme is for Jordanian nationals')
@@ -127,4 +130,5 @@ export const UPDATE_FIELDS = [
   ['cv', 'السيرة الذاتية', 'CV', 'docs'],
   ['links', 'LinkedIn وGitHub ومعرض الأعمال', 'LinkedIn, GitHub, portfolio', 'docs'],
   ['certs', 'الشهادات', 'Certificates', 'docs'],
+  ['intro', 'الفيديو أو الرسالة التعريفية', 'Intro video or cover letter', 'docs'],
 ]

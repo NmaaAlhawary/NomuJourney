@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Search, Check, Clock, Ban, FilePen, Hourglass, ArrowLeft, ArrowRight, Pencil } from 'lucide-react'
+import { Search, Check, Clock, Ban, FilePen, Hourglass, ArrowLeft, ArrowRight, Pencil, Megaphone, Mail } from 'lucide-react'
 import Header from '../components/Header.jsx'
 import { useApp, blankApp, UPDATE_FIELDS } from '../store.jsx'
-import { decisionForRef } from '../admin/data.js'
+import { lookupStatus } from '../admin/data.js'
+import { setToken } from '../api.js'
 import { PAGES1 } from './StepDetails.jsx'
 
 // Applicant status page: reference number + national ID → where the application stands.
@@ -18,11 +19,18 @@ export default function Status() {
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
 
-  const look = e => {
-    e.preventDefault()
-    const r = decisionForRef(ref.trim().toUpperCase())
-    if (!r || r.rec.info.nid !== nid.trim()) { setRes(null); return setErr(L('لم نجد طلباً بهذا الرقم والرقم الوطني.', 'No application matches this reference and national ID.')) }
-    setErr(''); setRes(r)
+  const [busy, setBusy] = useState(false)
+  const look = async e => {
+    e.preventDefault(); setBusy(true)
+    try {
+      const r = await lookupStatus(ref.trim().toUpperCase(), nid.trim())
+      setToken('applicant', r.token) // lets the applicant open their own uploaded files when updating
+      setErr(''); setRes(r)
+    } catch (x) {
+      setRes(null)
+      setErr(x.status === 404 ? L('لم نجد طلباً بهذا الرقم والرقم الوطني.', 'No application matches this reference and national ID.') : L('تعذّر الاتصال بالخادم — حاول بعد قليل.', 'Couldn’t reach the server — try again shortly.'))
+    }
+    setBusy(false)
   }
 
   const edit = () => {
@@ -30,7 +38,7 @@ export default function Status() {
     const fields = decision?.fields || []
     const pages = fields.map(k => PAGES1.findIndex(p => p.id === UPDATE_FIELDS.find(f => f[0] === k)?.[3])).filter(i => i >= 0)
     set({
-      ...blankApp(), info: rec.info, answers: rec.quiz?.answers || [], quizDone: true, chosen: rec.pathway,
+      ...blankApp(), info: { ...rec.info, intro: rec.submission ? { kind: rec.submission.kind, file: rec.submission.file, text: Array.isArray(rec.submission.text) ? rec.submission.text[0] : rec.submission.text } : undefined }, answers: rec.quiz?.answers || [], quizDone: true, chosen: rec.pathway,
       p1: pages.length ? Math.min(...pages) : 0, editing: { ref: rec.ref, fields },
     })
     nav('/apply/1')
@@ -56,7 +64,7 @@ export default function Status() {
           <form className="st-form" onSubmit={look}>
             <label>{L('رقم الطلب', 'Reference number')}<input dir="ltr" value={ref} onChange={e => setRef(e.target.value.toUpperCase())} placeholder="NOMU-26-XXXXX" /></label>
             <label>{L('الرقم الوطني', 'National ID')}<input dir="ltr" inputMode="numeric" value={nid} onChange={e => setNid(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="9XXXXXXXXX" /></label>
-            <button className="btn btn-primary btn-lg btn-block" disabled={!ref || nid.length !== 10}><Search size={18} /> {L('اعرض الحالة', 'Check status')}</button>
+            <button className="btn btn-primary btn-lg btn-block" disabled={!ref || nid.length !== 10 || busy}><Search size={18} /> {L('اعرض الحالة', 'Check status')}</button>
             {err && <p className="err-msg">{err}</p>}
           </form>
 
@@ -71,6 +79,18 @@ export default function Status() {
                 <button className="btn btn-primary btn-lg btn-block" onClick={edit}>{L('حدّث طلبي', 'Update my application')} <Arrow size={18} /></button>
               </>}
             </motion.div>
+          )}
+          {res?.inbox.length > 0 && (
+            <div className="st-inbox">
+              <h3><Mail size={17} /> {L('رسائلك', 'Your messages')}</h3>
+              {[...res.inbox].reverse().map(m => (
+                <div key={m.id} className={`st-msg ${m.read ? '' : 'new'}`}>
+                  <span className="st-msg-ic">{m.from === 'ambassador' ? <Megaphone size={15} /> : <Mail size={15} />}</span>
+                  <div><b>{m.from === 'ambassador' ? L(`سفيرك ${m.by}`, `Your ambassador ${m.by}`) : L('فريق الاختيار', 'Selection team')}{!m.read && <em>{L('جديد', 'New')}</em>}</b>
+                    <p dir="auto">{m.text}</p><small dir="ltr">{m.at.slice(0, 16).replace('T', ' ')}</small></div>
+                </div>
+              ))}
+            </div>
           )}
         </motion.div>
       </main>

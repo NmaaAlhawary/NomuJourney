@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogOut, Info } from 'lucide-react'
+import { LogOut, Info, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Logos, BrandSwitch, LangButton } from '../components/Header.jsx'
 import { useApp } from '../store.jsx'
 
 // Shared frame for the staff dashboards: top bar + side nav (tabs on phones)
 export default function Shell({ title, role, tabs, tab, setTab, onSignOut, children }) {
   const { L } = useApp()
+  const [navOpen, setNavOpen] = useState(() => { try { return localStorage.getItem('dash-nav') !== 'closed' } catch { return true } })
+  const toggleNav = () => setNavOpen(o => { try { localStorage.setItem('dash-nav', o ? 'closed' : 'open') } catch {} return !o })
   return (
-    <div className="dash">
+    <div className={`dash ${navOpen ? '' : 'nav-closed'}`}>
       <header className="dash-top">
+        <button className="icon-btn nav-toggle" onClick={toggleNav} aria-expanded={navOpen} title={navOpen ? L('إغلاق القائمة', 'Close menu') : L('فتح القائمة', 'Open menu')}>
+          {navOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
+        </button>
         <Logos />
         <span className="dash-title"><b>{title}</b><small>{role}</small></span>
         <span className="grow" />
@@ -20,7 +25,7 @@ export default function Shell({ title, role, tabs, tab, setTab, onSignOut, child
       <div className="dash-body">
         <nav className="dash-nav">
           {tabs.map(([id, icon, label, count]) => (
-            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} title={navOpen ? undefined : label}>
               {icon}<span>{label}</span>{count != null && <em>{count}</em>}
             </button>
           ))}
@@ -108,7 +113,7 @@ export function LoginCard({ icon, title, sub, children }) {
         <h1>{title}</h1>
         <p>{sub}</p>
         {children}
-        <p className="login-note"><Info size={13} /> {L('نسخة تجريبية — لا يوجد تحقق حقيقي من الهوية بعد.', 'Demo version — there is no real authentication yet.')}</p>
+        <p className="login-note"><Info size={13} /> {L('يتم التحقق من الدخول على خادم نمو.', 'Sign-in is checked by the Nomu server.')}</p>
         <Link to="/" className="text-btn center">{L('← العودة لموقع التقديم', '← Back to the application site')}</Link>
       </div>
     </div>
