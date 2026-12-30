@@ -41,11 +41,18 @@ export default function Shell({ title, role, tabs, tab, setTab, onSignOut, child
   )
 }
 
-export function Kpi({ icon, value, label, tone }) {
+// sub: a short line of context · bar: 0–100 progress · mark: a target on that bar (0–100)
+export function Kpi({ icon, value, label, tone, sub, bar, mark }) {
   return (
     <div className={`kpi ${tone || ''}`}>
       <span className="kpi-ic">{icon}</span>
       <div><b><bdi dir="ltr"><CountUp value={value} /></bdi></b><span>{label}</span></div>
+      {(sub || bar != null) && (
+        <div className="kpi-foot">
+          {bar != null && <span className="kpi-bar"><i style={{ width: `${Math.max(1.5, Math.min(100, bar))}%` }} />{mark != null && <u style={{ insetInlineStart: `${mark}%` }} />}</span>}
+          {sub && <small>{sub}</small>}
+        </div>
+      )}
     </div>
   )
 }

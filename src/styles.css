@@ -2397,3 +2397,39 @@ button.nudge { border: 0; cursor: pointer; font-family: inherit; }
 /* display heads wrap evenly; big numbers keep their width */
 h1, h2, .hero2-title, .sec-head h2 { text-wrap: balance; }
 .big-stat b, .s6-num { font-variant-numeric: tabular-nums; }
+
+/* =====  overview v3: calmer cards, context under each number, clean to-do tiles  ===== */
+.kpis { gap: 14px; }
+.kpi { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 14px; padding: 20px; border-radius: 20px;
+  background: var(--surface); box-shadow: 0 1px 2px rgba(40,10,20,.04), 0 12px 32px -22px rgba(40,10,20,.35); }
+.kpi::before, .kpi::after { content: none; }
+.kpi .kpi-ic { width: 44px; height: 44px; border-radius: 13px; }
+.kpi b { font-size: 30px; line-height: 1; letter-spacing: -.5px; }
+.kpi > div > span { margin-top: 6px; font-size: 13px; }
+.kpi-foot { grid-column: 1 / -1; display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.kpi-foot small { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.kpi-bar { position: relative; display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--tone) 12%, var(--surface)); }
+.kpi-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+.kpi-bar u { position: absolute; top: -3px; width: 2px; height: 12px; border-radius: 2px; background: var(--ink, #1d1a1e); opacity: .45; }
+
+.todo { padding: 22px; border-radius: 22px; box-shadow: 0 1px 2px rgba(40,10,20,.04), 0 12px 32px -22px rgba(40,10,20,.35); }
+.todo-list { gap: 10px; }
+.todo-list button { --tone: var(--primary); padding: 14px 16px; gap: 14px; border: 1px solid transparent; background: var(--tint-2); border-radius: 16px; transition: background-color .15s, border-color .15s; }
+.todo-list button::before { content: none; }
+.todo-list .warn { --tone: #D98A00; } .todo-list .danger { --tone: #C62839; } .todo-list .done { --tone: #1F9D55; }
+.todo-list button > svg:first-child { width: 40px; height: 40px; padding: 10px; border-radius: 12px; background: var(--surface); color: var(--tone) !important; box-shadow: 0 1px 2px rgba(40,10,20,.06); }
+.todo-list button span { display: grid; gap: 1px; color: var(--muted); font-weight: 600; font-size: 13px; line-height: 1.4; }
+.todo-list button b { display: block; min-width: 0; height: auto; padding: 0; margin: 0; background: none; border-radius: 0; font-size: 22px; font-weight: 900; line-height: 1.1; color: var(--ink, #1d1a1e); }
+.todo-list button > svg:last-child { color: var(--muted); opacity: .6; transition: transform .15s, opacity .15s; }
+.todo-list button:hover { background: var(--surface); border-color: color-mix(in srgb, var(--tone) 35%, var(--line)); }
+.todo-list button:hover > svg:last-child { opacity: 1; transform: translateX(-3px); }
+[dir="ltr"] .todo-list button:hover > svg:last-child { transform: translateX(3px); }
+
+/* daily bars: one calm colour, today in the accent */
+.vcols { gap: 8px; height: 170px; }
+.vcols i { max-width: 26px; border-radius: 8px 8px 4px 4px; background: color-mix(in srgb, var(--primary) 78%, var(--surface)) !important; }
+.vcols span.today i { background: var(--primary) !important; }
+.vcols span:hover i, .vcols span:focus-visible i { background: var(--primary-deep) !important; filter: none; }
+.kpi { grid-template-rows: auto 1fr; }
+.kpi-foot { align-self: end; min-height: 52px; align-content: end; }
+.kpi-foot { box-sizing: border-box; height: 56px; min-height: 0; }
