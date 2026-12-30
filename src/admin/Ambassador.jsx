@@ -1,39 +1,61 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { BellRing } from 'lucide-react'
 import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket, Link2, TrendingUp } from 'lucide-react'
 import Shell, { Kpi, CountUp, Bars, LoginCard } from './Shell.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
-import { allApplicants, AMBASSADORS } from './data.js'
+import { demoApplicants, AMBASSADORS } from './data.js'
+import { api, send, getToken, setToken } from '../api.js'
 import Icon from '../icons.jsx'
 
 const SESSION = 'nomu-amb-session'
 
 export default function Ambassador() {
-  const [code, setCode] = useState(() => { try { return sessionStorage.getItem(SESSION) || '' } catch { return '' } })
+  const [code, setCode] = useState(() => { try { return getToken('amb') && sessionStorage.getItem(SESSION) || '' } catch { return '' } })
+  const out = () => { setToken('amb', null); try { sessionStorage.removeItem(SESSION) } catch {} setCode('') }
+  useEffect(() => { window.addEventListener('nomu-signed-out', out); return () => window.removeEventListener('nomu-signed-out', out) }, [])
   if (!code) return <AmbLogin onIn={c => { try { sessionStorage.setItem(SESSION, c) } catch {} setCode(c) }} />
-  return <AmbDashboard code={code} onOut={() => { try { sessionStorage.removeItem(SESSION) } catch {} setCode('') }} />
+  return <AmbLoader code={code} onOut={out} />
+}
+
+// own referrals + anonymous leaderboard counts from the API; example applicants are added in the browser
+function AmbLoader({ code, onOut }) {
+  const { L } = useApp()
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { api('/ambassador/bootstrap', { token: getToken('amb') }).then(setData).catch(e => setErr(e.message)) }, [])
+  if (err) return <div className="api-wait err"><b>{L('تعذّر الاتصال بالخادم', 'Couldn’t reach the server')}</b><small>{err}</small><button className="btn btn-primary btn-sm" onClick={() => location.reload()}>{L('إعادة المحاولة', 'Try again')}</button><button className="text-btn" onClick={onOut}>{L('تسجيل الخروج', 'Sign out')}</button></div>
+  if (!data) return <div className="api-wait"><span className="spinner" />{L('جارٍ التحميل…', 'Loading…')}</div>
+  const all = [...data.mine, ...data.board.map((b, i) => ({ id: `B${i}`, info: { referral: b.referral }, sprint: b.sprint })), ...(data.showDemo ? demoApplicants() : [])]
+  return <AmbDashboard code={code} all={all} sent0={data.sent} onOut={onOut} />
 }
 
 function AmbLogin({ onIn }) {
   const { L } = useApp()
   const [c, setC] = useState('TTU-07')
+  const [err, setErr] = useState('')
   const valid = AMBASSADORS.some(a => a.code === c.trim().toUpperCase())
+  const submit = async e => {
+    e.preventDefault(); if (!valid) return
+    try { const r = await api('/auth/ambassador', { method: 'POST', body: { code: c.trim() } }); setToken('amb', r.token); onIn(c.trim().toUpperCase()) }
+    catch (x) { setErr(x.status === 401 ? L('رمز غير معروف', 'Unknown code') : L('تعذّر الاتصال بالخادم', 'Couldn’t reach the server')) }
+  }
   return (
     <LoginCard icon={<Megaphone size={26} />} title={L('لوحة سفير HTUx', 'HTUx Ambassador dashboard')} sub={L('ادخل برمز السفير الخاص بك', 'Sign in with your ambassador code')}>
-      <form className="login-form" onSubmit={e => { e.preventDefault(); if (valid) onIn(c.trim().toUpperCase()) }}>
+      <form className="login-form" onSubmit={submit}>
         <label>{L('رمز السفير', 'Ambassador code')}<input value={c} onChange={e => setC(e.target.value.toUpperCase())} dir="ltr" placeholder="TTU-07" /></label>
         <small className="dash-muted">{L('أمثلة: TTU-07، MUT-03، AHU-05', 'Examples: TTU-07, MUT-03, AHU-05')}</small>
+        {err && <p className="err-msg">{err}</p>}
         <button className="btn btn-primary btn-lg btn-block" disabled={!valid}>{L('دخول', 'Sign in')}</button>
       </form>
     </LoginCard>
   )
 }
 
-function AmbDashboard({ code, onOut }) {
+function AmbDashboard({ code, all, sent0, onOut }) {
   const { L, pw } = useApp()
   const [tab, setTab] = useState('overview')
   const [copied, setCopied] = useState(false)
-  const all = useMemo(() => allApplicants(), [])
   const mine = all.filter(a => a.info.referral === code)
   const amb = AMBASSADORS.find(a => a.code === code)
   const uni = UNIVERSITIES.find(u => u.id === amb?.uni)
@@ -52,7 +74,20 @@ function AmbDashboard({ code, onOut }) {
   const copy = async (what = 'link') => { try { await navigator.clipboard.writeText(what === 'code' ? code : link); setCopied(what); setTimeout(() => setCopied(false), 1500) } catch {} }
   const ahead = rank > 1 ? board[rank - 2].n - mine.length + 1 : 0
   const shareMsg = L(`قدّم على برنامج نمو الغرير على HTUx — 10 مسارات تقنية مجانية. استخدم رابطي: ${link}`, `Apply to Nomu AlGhurair on HTUx — 10 free tech pathways. Use my link: ${link}`)
-  const nudge = a => `https://wa.me/962${a.info.phone}?text=${encodeURIComponent(L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference`))}`
+  // reminders go through the system inbox (applicant sees them on the status page), in their language pair
+  const nudgeText = a => L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference`)
+  const [sent, setSent] = useState(sent0 || {})
+  const sentToday = a => sent[a.ref] && Date.now() - new Date(sent[a.ref]) < 864e5
+  const nudge = list => {
+    const items = list.filter(a => !sentToday(a)).map(a => ({ ref: a.ref, text: nudgeText(a) }))
+    if (!items.length) return
+    const at = new Date().toISOString()
+    setSent(s => ({ ...s, ...Object.fromEntries(items.map(i => [i.ref, at])) }))
+    send('/ambassador/nudge', { method: 'POST', token: getToken('amb'), body: { items } }).catch(() => setSent(s => { const n = { ...s }; items.forEach(i => delete n[i.ref]); return n }))
+  }
+  const NudgeBtn = ({ a }) => sentToday(a)
+    ? <span className="nudge sent"><Check size={14} /> {L('تم التذكير', 'Reminded')}</span>
+    : <button className="nudge" onClick={() => nudge([a])}><BellRing size={14} /> {L('ذكّره', 'Nudge')}</button>
 
   const tabs = [
     ['overview', <LayoutDashboard key="i" size={18} />, L('نظرة عامة', 'Overview')],
@@ -106,14 +141,15 @@ function AmbDashboard({ code, onOut }) {
               <Bars rows={Array.from({ length: 7 }, (_, d) => ({ label: L(`ي${d + 1}`, `D${d + 1}`), value: mine.filter(a => a.sprint >= d + 1).length }))} max={Math.max(1, mine.length)} />
             </section>
             <section className="dcard">
-              <h3><Moon size={16} /> {L('توقفوا منذ يومين أو أكثر', 'Gone quiet for 2+ days')} <em className="count-badge">{quiet.length}</em></h3>
+              <h3><Moon size={16} /> {L('توقفوا منذ يومين أو أكثر', 'Gone quiet for 2+ days')} <em className="count-badge">{quiet.length}</em>
+                {quiet.some(a => !sentToday(a)) && <button className="text-btn nudge-all" onClick={() => nudge(quiet)}><BellRing size={14} /> {L('ذكّر الجميع', 'Nudge all')}</button>}</h3>
               {!quiet.length && <p className="dash-muted">{L('الجميع نشط — عمل رائع!', 'Everyone is active — great work!')}</p>}
               <div className="quiet-list">
                 {quiet.slice(0, 6).map(a => (
                   <div className="quiet" key={a.id}>
                     <span className="q-av">{a.info.nameAr[0]}</span>
                     <div><b>{L(a.info.nameAr, a.info.nameEn)}</b><small>{a.sprint}/7 · {L(`آخر نشاط قبل ${a.lastActive} أيام`, `last active ${a.lastActive} days ago`)}</small></div>
-                    <a className="nudge" href={nudge(a)} target="_blank" rel="noreferrer"><MessageCircle size={15} /> {L('ذكّره', 'Nudge')}</a>
+                    <NudgeBtn a={a} />
                   </div>
                 ))}
               </div>
@@ -124,7 +160,8 @@ function AmbDashboard({ code, onOut }) {
 
       {tab === 'applicants' && (
         <>
-          <div className="dash-head"><h1>{L('متقدّميّ', 'My applicants')}</h1><p>{L('من قدّم باستخدام رمزك وتقدّمه في تحدّي البداية', 'Everyone who applied with your code and their sprint progress')}</p></div>
+          <div className="dash-head row"><div><h1>{L('متقدّميّ', 'My applicants')}</h1><p>{L('من قدّم باستخدام رمزك وتقدّمه في تحدّي البداية — التذكير يصلهم كرسالة في النظام', 'Everyone who applied with your code and their sprint progress — nudges arrive as a system message')}</p></div>
+            {mine.some(a => a.sprint < 7 && a.lastActive >= 2 && !sentToday(a)) && <button className="btn btn-primary btn-sm" onClick={() => nudge(mine.filter(a => a.sprint < 7 && a.lastActive >= 2))}><BellRing size={15} /> {L('ذكّر كل المتوقفين', 'Nudge everyone who paused')}</button>}</div>
           <div className="amb-list">
             {mine.sort((a, b) => b.sprint - a.sprint).map(a => (
               <div className="amb-row" key={a.id}>
@@ -133,7 +170,7 @@ function AmbDashboard({ code, onOut }) {
                   <small><span className={`mini-ic area-${PATHWAYS[a.pathway].area}`}><Icon name={PATHWAYS[a.pathway].icon} size={12} /></span> {pw(a.pathway).name}</small></div>
                 <div className="ar-sprint"><div className="spr-bar"><i style={{ width: `${(a.sprint / 7) * 100}%` }} /></div><small>{a.sprint}/7</small></div>
                 {a.sprint === 7 ? <span className="status ok"><Check size={12} /> {L('أنهى', 'Done')}</span>
-                  : a.lastActive >= 2 ? <a className="nudge" href={nudge(a)} target="_blank" rel="noreferrer"><MessageCircle size={14} /> {L('ذكّره', 'Nudge')}</a>
+                  : a.lastActive >= 2 ? <NudgeBtn a={a} />
                     : <span className="status warn"><Flame size={12} /> {L('نشط', 'Active')}</span>}
               </div>
             ))}

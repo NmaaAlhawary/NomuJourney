@@ -1,9 +1,9 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Pencil, Check, Send, UserRound, Compass, FileText, Loader2 } from 'lucide-react'
-import { useApp, rankPathways, age, readJSON, writeJSON, SUBMITTED, YEARS, blankApp, toUrl } from '../store.jsx'
-import { claimFiles, openFile } from '../files.js'
-import { resubmit } from '../admin/data.js'
+import { useApp, rankPathways, age, YEARS, blankApp, toUrl } from '../store.jsx'
+import { getFile, delFile, openFile } from '../files.js'
+import { api, uploadFile } from '../api.js'
 import Icon from '../icons.jsx'
 import { PATHWAYS, UNIVERSITIES, FACULTIES, GOVERNORATES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
@@ -21,25 +21,38 @@ export default function StepReview() {
   const allOk = c.truth && c.share && c.follow && c.ai
 
   const [sending, setSending] = useState(false)
+  const [err, setErr] = useState('')
+  // files picked during the form wait in this browser (draft/…); they go to the server only on submit
+  const push = async d => {
+    if (!d || !String(d.key).startsWith('draft/')) return d
+    const blob = await getFile(d.key)
+    if (!blob) return null
+    const up = await uploadFile(new File([blob], d.name, { type: d.type || blob.type }))
+    delFile(d.key).catch(() => {})
+    return { ...d, key: up.key }
+  }
   const submit = async () => {
-    setSending(true)
+    setSending(true); setErr('')
     const editing = S.editing?.ref
-    const ref = editing || 'NOMU-26-' + Math.random().toString(36).slice(2, 7).toUpperCase()
-    // only new uploads are still drafts; files kept from the original application already belong to it
-    const docs = [i.cv, ...(i.certs || [])].filter(d => d && String(d.key).startsWith('draft/'))
-    let moved = {}
-    try { moved = await claimFiles(docs.map(d => d.key), ref) } catch (e) { console.error(e) }
-    const re = d => d && ({ ...d, key: moved[d.key] || d.key })
-    const info = { ...i, cv: re(i.cv), certs: (i.certs || []).map(re), linkedin: toUrl(i.linkedin), github: toUrl(i.github), portfolio: toUrl(i.portfolio) }
-    const record = {
-      ref, submittedAt: new Date().toISOString(), info,
-      quiz: { answers: S.answers, suggested: answered ? ranked.slice(0, 2) : null },
-      pathway: S.chosen, pathwayName: PATHWAYS[S.chosen].en.name, consents: c,
+    try {
+      const cv = await push(i.cv)
+      const certs = (await Promise.all((i.certs || []).map(push))).filter(Boolean)
+      const video = i.intro?.kind === 'video' ? await push(i.intro.file) : null
+      const now = new Date().toISOString()
+      // the intro video / cover letter is reviewed (and rated 1–5) by the selection team
+      const submission = video ? { kind: 'video', file: video, at: now }
+        : i.intro?.kind === 'letter' ? { kind: 'letter', text: i.intro.text.trim(), at: now } : null
+      const { intro, ...rest } = i // eslint-disable-line no-unused-vars
+      const info = { ...rest, cv, certs, linkedin: toUrl(i.linkedin), github: toUrl(i.github), portfolio: toUrl(i.portfolio) }
+      const body = { nid: i.nid, info, quiz: { answers: S.answers, suggested: answered ? ranked.slice(0, 2) : null }, pathway: S.chosen, consents: c, submission }
+      const rec = editing ? await api(`/applications/${editing}`, { method: 'PUT', body }) : await api('/applications', { method: 'POST', body })
+      set({ ...blankApp(), last: { ...rec, pathwayName: PATHWAYS[S.chosen].en.name, ...(editing ? { updated: true } : {}) } })
+      nav('/done')
+    } catch (e) {
+      setErr(e.status === 409 ? L('هذا الرقم الوطني قدّم طلباً مسبقاً', 'This national ID has already applied')
+        : e.status === 0 ? L('تعذّر الاتصال بالخادم — طلبك محفوظ على جهازك، حاول مرة أخرى', 'Couldn’t reach the server — your answers are saved on this device, try again') : e.message)
     }
-    if (editing && resubmit(editing, { nid: i.nid, ...record })) { set({ ...blankApp(), last: { ...record, updated: true } }); return nav('/done') }
-    writeJSON(SUBMITTED, [...(readJSON(SUBMITTED) || []), { nid: i.nid, ...record }])
-    set({ ...blankApp(), last: record })
-    nav('/done')
+    setSending(false)
   }
 
   const rows = [
@@ -54,6 +67,9 @@ export default function StepReview() {
     [L('الكلية', 'Faculty'), i.faculty === 'other' ? i.facultyOther : name(FACULTIES, i.faculty)],
     [L('التخصص', 'Major'), i.major],
     [L('السنة', 'Year'), yr ? L(yr[1], yr[2]) : '—'],
+    [i.intro?.kind === 'video' ? L('الفيديو التعريفي', 'Intro video') : L('الرسالة التعريفية', 'Cover letter'),
+      i.intro?.kind === 'video' && i.intro.file ? <button type="button" className="file-link" onClick={() => openFile(i.intro.file.key)}><FileText size={14} /> <span dir="auto">{i.intro.file.name}</span></button>
+        : i.intro?.kind === 'letter' ? <span dir="auto" className="rev-letter">{i.intro.text}</span> : '—'],
     [L('السيرة الذاتية', 'CV'), i.cv ? <button type="button" className="file-link" onClick={() => openFile(i.cv.key)}><FileText size={14} /> <span dir="auto">{i.cv.name}</span></button> : '—'],
     ...['linkedin', 'github', 'portfolio'].filter(k => i[k]).map(k => [{ linkedin: 'LinkedIn', github: 'GitHub', portfolio: L('معرض الأعمال', 'Portfolio') }[k], <a href={toUrl(i[k])} target="_blank" rel="noreferrer" dir="ltr" className="file-link">{i[k].replace(/^https?:\/\/(www\.)?/, '')}</a>]),
     ...(i.certs?.length ? [[L('الشهادات', 'Certificates'), <span className="file-list">{i.certs.map(c => <button type="button" key={c.key} className="file-link" onClick={() => openFile(c.key)}><FileText size={14} /> <span dir="auto">{c.name}</span></button>)}</span>]] : []),
@@ -117,6 +133,7 @@ export default function StepReview() {
       </section>
 
       <ActionBar>
+        {err && <p className="err-msg" role="alert">{err}</p>}
         <button className="btn btn-primary btn-lg btn-block" disabled={!allOk || sending} onClick={submit}>
           {sending ? <Loader2 size={18} className="spin" /> : <Send size={18} />} {allOk ? L('إرسال الطلب', 'Submit application') : L('وافق على الشروط للإرسال', 'Agree to the terms to submit')}
         </button>

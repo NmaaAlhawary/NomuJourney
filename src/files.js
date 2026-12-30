@@ -37,8 +37,18 @@ export async function claimFiles(keys, ref) {
   return out
 }
 
+// Files on the server have keys under an application reference (NOMU-26-XXXXX/…) or tmp/…;
+// drafts still being filled in stay in this browser (draft/…).
+import { api, getToken } from './api.js'
+const onServer = key => !String(key).startsWith('draft/')
+export async function fetchFile(key) {
+  if (!onServer(key)) return getFile(key)
+  const token = getToken('staff') || getToken('applicant')
+  try { return await api(`/files/${key}`, { token }) } catch { return null }
+}
+
 export async function openFile(key) {
-  const blob = await getFile(key)
+  const blob = await fetchFile(key)
   if (!blob) return false
   const url = URL.createObjectURL(blob)
   window.open(url, '_blank', 'noopener')

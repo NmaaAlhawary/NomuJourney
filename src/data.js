@@ -129,19 +129,17 @@ export const QUIZ_DEFAULT = [
   },
 ];
 
-// The quiz can be edited from the admin dashboard; an edited copy lives in this browser (no backend yet).
-// `QUIZ` is a live binding: every module that imports it sees the saved version.
-const QUIZ_KEY = 'nomu-quiz-v1'
-function loadQuiz() {
-  try { const q = JSON.parse(localStorage.getItem(QUIZ_KEY)); if (Array.isArray(q) && q.length) return q } catch { /* use the default */ }
-  return QUIZ_DEFAULT
+// The quiz can be edited from the admin dashboard and is stored on the server ('quiz' setting).
+// `QUIZ` is a live binding: every module that imports it sees the current version once loaded.
+export let QUIZ = QUIZ_DEFAULT
+let edited = false
+export function setQuiz(q) { edited = Array.isArray(q) && q.length > 0; QUIZ = edited ? q : QUIZ_DEFAULT }
+export async function saveQuiz(q) {
+  setQuiz(q)
+  const { api, getToken } = await import('./api.js')
+  await api('/admin/quiz', { method: 'PUT', token: getToken('staff'), body: { quiz: q || null } })
 }
-export let QUIZ = loadQuiz()
-export function saveQuiz(q) {
-  QUIZ = q || QUIZ_DEFAULT
-  try { q ? localStorage.setItem(QUIZ_KEY, JSON.stringify(q)) : localStorage.removeItem(QUIZ_KEY) } catch { /* private mode */ }
-}
-export const quizEdited = () => { try { return !!localStorage.getItem(QUIZ_KEY) } catch { return false } }
+export const quizEdited = () => edited
 
 
 export const UNIVERSITIES = [

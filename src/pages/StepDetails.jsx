@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2, FilePen, MapPin } from 'lucide-react'
-import { useApp, validateInfo, readJSON, SUBMITTED, YEARS, age, UPDATE_FIELDS } from '../store.jsx'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Lock, UserRound, Phone, GraduationCap, Ticket, AlertCircle, Check, ScanLine, Cog, Monitor, FlaskConical, ChartColumn, BookOpen, School, Ellipsis, BookMarked, FileUser, BriefcaseBusiness, CodeXml, Globe, Award, Upload, FileText, X, Eye, Loader2, FilePen, MapPin, Video, PenLine } from 'lucide-react'
+import { useApp, validateInfo, YEARS, age, UPDATE_FIELDS } from '../store.jsx'
+import { api } from '../api.js'
 import { UNIVERSITIES, FACULTIES, GOVERNORATES, JO_UNIVERSITIES } from '../data.js'
 import { ActionBar } from './Apply.jsx'
 import IdScan from '../components/IdScan.jsx'
@@ -32,7 +33,7 @@ export const PAGES1 = [
   { id: 'about', fields: ['nameAr', 'nameEn', 'nid', 'dob', 'gender'] },
   { id: 'contact', fields: ['phone', 'email', 'gov'] },
   { id: 'study', fields: ['uni', 'uniOther', 'faculty', 'facultyOther', 'major', 'year'] },
-  { id: 'docs', fields: ['cv', 'linkedin', 'github', 'portfolio'] },
+  { id: 'docs', fields: ['cv', 'intro', 'linkedin', 'github', 'portfolio'] },
   { id: 'final', fields: ['jordanian'] },
 ]
 
@@ -53,10 +54,15 @@ export default function StepDetails() {
 
   const go = to => { setDir(to > pg ? 1 : -1); set({ p1: to }); window.scrollTo({ top: 0 }) }
   const bad = () => setTimeout(() => document.querySelector('.field.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 30)
-  const next = () => {
+  const next = async () => {
     setTried(t => ({ ...t, [page.id]: true }))
     if (page.fields.some(k => all[k])) return bad()
-    if (page.id === 'about' && (readJSON(SUBMITTED) || []).some(x => x.nid === i.nid && x.ref !== S.editing?.ref)) { setDup(true); return bad() }
+    if (page.id === 'about') {
+      const q = new URLSearchParams({ nid: i.nid, ...(S.editing?.ref ? { except_ref: S.editing.ref } : {}) })
+      const exists = await api(`/applications/nid-exists?${q}`).then(r => r.exists).catch(() => false)
+      setDup(exists)
+      if (exists) return bad()
+    }
     if (pg < PAGES1.length - 1) return go(pg + 1)
     // last screen: jump back to the first screen that still has a problem
     const firstBad = PAGES1.findIndex(p => p.fields.some(k => all[k]))
@@ -205,6 +211,19 @@ export default function StepDetails() {
           hint={L('PDF أو Word، حتى 5 MB. صفحة واحدة تكفي — لا بأس إن كانت خبرتك قليلة.', 'PDF or Word, up to 5 MB. One page is fine — little experience is OK.')}>
           <FileDrop id="cv" slot="cv" files={i.cv ? [i.cv] : []} onChange={f => setInfo({ cv: f[0] || null })} accept=".pdf,.doc,.docx" />
         </Field>
+        <Field id="intro" label={L('عرّفنا بنفسك: فيديو أو رسالة', 'Introduce yourself: video or letter')} err={errors.intro} full
+          hint={L('واحد منهما يكفي. لماذا تريد نمو، ولماذا هذا المسار؟ لا نقيّم جودة التصوير أو اللغة — نريد أن نعرفك.', 'One of the two is enough. Why Nomu, and why this pathway? We don’t judge filming or language — we want to know you.')}>
+          <div className="seg intro-seg" role="radiogroup">
+            <button type="button" role="radio" aria-checked={i.intro?.kind === 'video'} className={`seg-opt ${i.intro?.kind === 'video' ? 'on' : ''}`} onClick={() => setInfo({ intro: { ...i.intro, kind: 'video' } })}><Video size={16} /><span>{L('فيديو (دقيقة)', 'Video (1 min)')}</span></button>
+            <button type="button" role="radio" aria-checked={i.intro?.kind === 'letter'} className={`seg-opt ${i.intro?.kind === 'letter' ? 'on' : ''}`} onClick={() => setInfo({ intro: { ...i.intro, kind: 'letter' } })}><PenLine size={16} /><span>{L('رسالة تعريفية', 'Cover letter')}</span></button>
+          </div>
+          {i.intro?.kind === 'video' && <FileDrop id="intro-video" slot="video" files={i.intro.file ? [i.intro.file] : []} onChange={f => setInfo({ intro: { ...i.intro, file: f[0] || null } })} accept=".mp4,.mov,.webm,.m4v" maxBytes={60 * 1024 * 1024} />}
+          {i.intro?.kind === 'letter' && <>
+            <textarea id="intro-letter" className="intro-letter" rows={6} dir="auto" value={i.intro.text || ''} maxLength={1500} onChange={e => setInfo({ intro: { ...i.intro, text: e.target.value } })}
+              placeholder={L('مثال: أعيش في الطفيلة وأريد أن أعمل في تحليل البيانات لأن…', 'e.g. I live in Tafilah and want to work in data analysis because…')} />
+            <small className="intro-count" dir="ltr">{(i.intro.text || '').trim().length} / 1500</small>
+          </>}
+        </Field>
         <Field id="linkedin" label={<><BriefcaseBusiness size={14} /> LinkedIn <span className="opt">{L('اختياري', 'optional')}</span></>} err={errors.linkedin}
           hint={L('ليس لديك حساب؟ أنشئه — سنساعدك في تحسينه خلال نمو', 'No profile yet? Nomu Forward helps you build one')}>
           <div className="input-ic"><BriefcaseBusiness size={18} />{text('linkedin', { placeholder: 'linkedin.com/in/your-name', dir: 'ltr', inputMode: 'url', autoComplete: 'url' })}</div>
@@ -283,7 +302,7 @@ export function Field({ id, label, err, hint, full, children }) {
 
 const MAX = 5 * 1024 * 1024
 // Upload box: stores the file in IndexedDB, keeps only its name/size/key in the form state
-function FileDrop({ id, slot, files, onChange, accept, multiple, max = 1 }) {
+function FileDrop({ id, slot, files, onChange, accept, multiple, max = 1, maxBytes = MAX }) {
   const { L } = useApp()
   const ref = useRef()
   const [busy, setBusy] = useState(false)
@@ -294,8 +313,8 @@ function FileDrop({ id, slot, files, onChange, accept, multiple, max = 1 }) {
   const add = async list => {
     setErr('')
     const picked = [...list].slice(0, max - (multiple ? files.length : 0))
-    const ok = picked.filter(f => f.size <= MAX && new RegExp(`\\.(${accept.replace(/[.\s]/g, '').split(',').join('|')})$`, 'i').test(f.name))
-    if (ok.length < picked.length) setErr(L('بعض الملفات مرفوضة: الصيغة غير مدعومة أو الحجم أكبر من 5 MB', 'Some files were skipped: unsupported type or larger than 5 MB'))
+    const ok = picked.filter(f => f.size <= maxBytes && new RegExp(`\\.(${accept.replace(/[.\s]/g, '').split(',').join('|')})$`, 'i').test(f.name))
+    if (ok.length < picked.length) setErr(L(`بعض الملفات مرفوضة: الصيغة غير مدعومة أو الحجم أكبر من ${fmtSize(maxBytes)}`, `Some files were skipped: unsupported type or larger than ${fmtSize(maxBytes)}`))
     if (!ok.length) return
     setBusy(true)
     try {

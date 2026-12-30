@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "api": "cd backend && .venv/bin/uvicorn app.main:app --port 8794 --reload"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",

@@ -9,8 +9,13 @@ import Status from './pages/Status.jsx'
 import Admin from './admin/Admin.jsx'
 import Ambassador from './admin/Ambassador.jsx'
 import './styles.css'
+import { api } from './api.js'
+import { setQuiz } from './data.js'
 
-createRoot(document.getElementById('root')).render(
+// load the editable quiz from the server first; if the API is down the built-in questions are used
+const ready = Promise.race([api('/config').then(c => setQuiz(c.quiz)).catch(() => {}), new Promise(r => setTimeout(r, 2500))])
+
+ready.then(() => createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AppProvider>
       <HashRouter>
@@ -26,4 +31,4 @@ createRoot(document.getElementById('root')).render(
       </HashRouter>
     </AppProvider>
   </StrictMode>,
-)
+))

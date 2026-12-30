@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Automatic deploy on push is paused until the FastAPI backend is hosted and VITE_API_URL is set;
+# run it by hand from the Actions tab (workflow_dispatch) when ready, then restore the push trigger.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
