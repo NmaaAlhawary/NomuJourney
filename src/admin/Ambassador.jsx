@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { BellRing } from 'lucide-react'
-import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket, Link2, TrendingUp } from 'lucide-react'
+import { LayoutDashboard, Users, Trophy, Megaphone, Copy, Check, MessageCircle, Send, Moon, Flame, UserCheck, Ticket, Link2, TrendingUp, Medal } from 'lucide-react'
 import Shell, { Kpi, CountUp, Bars, LoginCard } from './Shell.jsx'
 import { SprintDots } from './Admin.jsx'
 import { useApp } from '../store.jsx'
 import { PATHWAYS, UNIVERSITIES } from '../data.js'
-import { demoApplicants, AMBASSADORS } from './data.js'
+import { demoApplicants, AMBASSADORS, activeAmbassadors, setAmbassadors, streak } from './data.js'
 import { api, send, getToken, setToken } from '../api.js'
 import Icon from '../icons.jsx'
 
@@ -27,15 +27,16 @@ function AmbLoader({ code, onOut }) {
   useEffect(() => { api('/ambassador/bootstrap', { token: getToken('amb') }).then(setData).catch(e => setErr(e.message)) }, [])
   if (err) return <div className="api-wait err"><b>{L('تعذّر الاتصال بالخادم', 'Couldn’t reach the server')}</b><small>{err}</small><button className="btn btn-primary btn-sm" onClick={() => location.reload()}>{L('إعادة المحاولة', 'Try again')}</button><button className="text-btn" onClick={onOut}>{L('تسجيل الخروج', 'Sign out')}</button></div>
   if (!data) return <div className="api-wait"><span className="spinner" />{L('جارٍ التحميل…', 'Loading…')}</div>
-  const all = [...data.mine, ...data.board.map((b, i) => ({ id: `B${i}`, info: { referral: b.referral }, sprint: b.sprint })), ...(data.showDemo ? demoApplicants() : [])]
-  return <AmbDashboard code={code} all={all} sent0={data.sent} onOut={onOut} />
+  setAmbassadors(data.ambassadors)
+  const all = [...data.mine, ...data.board.map((b, i) => ({ id: `B${i}`, info: { referral: b.referral }, sprint: b.sprint, submittedAt: b.day })), ...(data.showDemo ? demoApplicants() : [])]
+  return <AmbDashboard code={code} all={all} sent0={data.sent} nudgeDays={data.nudgeDays || []} onOut={onOut} />
 }
 
 function AmbLogin({ onIn }) {
   const { L } = useApp()
   const [c, setC] = useState('TTU-07')
   const [err, setErr] = useState('')
-  const valid = AMBASSADORS.some(a => a.code === c.trim().toUpperCase())
+  const valid = /^[A-Z]{2,4}-\d{1,3}$/.test(c.trim().toUpperCase()) // the server checks the code itself
   const submit = async e => {
     e.preventDefault(); if (!valid) return
     try { const r = await api('/auth/ambassador', { method: 'POST', body: { code: c.trim() } }); setToken('amb', r.token); onIn(c.trim().toUpperCase()) }
@@ -53,7 +54,7 @@ function AmbLogin({ onIn }) {
   )
 }
 
-function AmbDashboard({ code, all, sent0, onOut }) {
+function AmbDashboard({ code, all, sent0, nudgeDays, onOut }) {
   const { L, pw } = useApp()
   const [tab, setTab] = useState('overview')
   const [copied, setCopied] = useState(false)
@@ -66,9 +67,9 @@ function AmbDashboard({ code, all, sent0, onOut }) {
   const finished = mine.filter(a => a.sprint === 7).length
   const women = mine.length ? Math.round((mine.filter(a => a.info.gender === 'f').length / mine.length) * 100) : 0
 
-  const board = AMBASSADORS.map(a => {
+  const board = activeAmbassadors().map(a => {
     const list = all.filter(x => x.info.referral === a.code)
-    return { ...a, n: list.length, done: list.filter(x => x.sprint === 7).length }
+    return { ...a, n: list.length, done: list.filter(x => x.sprint === 7).length, streak: streak(list.map(x => x.submittedAt?.slice(0, 10))).current }
   }).sort((a, b) => b.n - a.n || b.done - a.done)
   const rank = board.findIndex(b => b.code === code) + 1
 
@@ -78,6 +79,7 @@ function AmbDashboard({ code, all, sent0, onOut }) {
   // reminders go through the system inbox (applicant sees them on the status page), in their language pair
   const nudgeText = a => L(`مرحباً ${a.info.nameAr.split(' ')[0]}! أنا سفير/ة HTUx (${code}). باقي لك ${7 - a.sprint} أيام في تحدّي البداية — 20 دقيقة اليوم بتفرق في اختيارك`, `Hi ${a.info.nameEn.split(' ')[0]}! I'm your HTUx ambassador (${code}). You have ${7 - a.sprint} Starter Sprint days left — 20 minutes today makes a difference`)
   const [sent, setSent] = useState(sent0 || {})
+  const myStreak = streak([...mine.map(a => a.submittedAt?.slice(0, 10)), ...nudgeDays, ...Object.values(sent).map(t => t.slice(0, 10))])
   const sentToday = a => sent[a.ref] && Date.now() - new Date(sent[a.ref]) < 864e5
   const nudge = list => {
     const items = list.filter(a => !sentToday(a)).map(a => ({ ref: a.ref, text: nudgeText(a) }))
@@ -114,7 +116,7 @@ function AmbDashboard({ code, all, sent0, onOut }) {
               <div className="rc-rank">
                 <span className="rc-rank-ic"><Trophy size={22} /></span>
                 <div>
-                  <b><bdi dir="ltr">#<CountUp value={rank} /></bdi> <small>{L(`من ${AMBASSADORS.length}`, `of ${AMBASSADORS.length}`)}</small></b>
+                  <b><bdi dir="ltr">#<CountUp value={rank} /></bdi> <small>{L(`من ${board.length}`, `of ${board.length}`)}</small></b>
                   <span>{rank === 1 ? L('أنت في الصدارة!', 'You are top of the board!') : <><TrendingUp size={13} /> {L(`${ahead} متقدّم/ة للمركز #${rank - 1}`, `${ahead} more to reach #${rank - 1}`)}</>}</span>
                 </div>
               </div>
@@ -128,6 +130,8 @@ function AmbDashboard({ code, all, sent0, onOut }) {
               <a className="rc-wa" href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`} target="_blank" rel="noreferrer"><MessageCircle size={17} /> {L('مشاركة عبر واتساب', 'Share on WhatsApp')}</a>
             </div>
           </section>
+
+          <StreakCard s={myStreak} L={L} />
 
           <div className="kpis">
             <Kpi icon={<Users size={20} />} value={mine.length} label={L('قدّموا برمزك', 'applied with your code')}
@@ -200,11 +204,38 @@ function AmbDashboard({ code, all, sent0, onOut }) {
                 <span className="b-bar"><i style={{ width: `${(b.n / Math.max(1, board[0].n)) * 100}%` }} /></span>
                 <span className="b-n">{b.n} <small>{L('متقدم', 'apps')}</small></span>
                 <span className="b-done">{b.done} <small>{L('أنهوا', 'done')}</small></span>
+                <span className={`b-streak ${b.streak ? 'on' : ''}`} title={L('أيام متتالية', 'days in a row')}><Flame size={14} />{b.streak}</span>
               </div>
             ))}
           </div>
         </>
       )}
     </Shell>
+  )
+}
+
+// Streak: days in a row with at least one new applicant or one reminder sent
+function StreakCard({ s, L }) {
+  const goal = s.next
+  return (
+    <section className={`streak-card ${s.today ? 'kept' : ''}`}>
+      <div className="sk-main">
+        <span className="sk-flame"><Flame size={30} /></span>
+        <div>
+          <b><bdi dir="ltr">{s.current}</bdi> {L(s.current === 1 ? 'يوم متتالٍ' : 'أيام متتالية', s.current === 1 ? 'day in a row' : 'days in a row')}</b>
+          <span>{s.today
+            ? L('أحسنت! حافظت على سلسلتك اليوم', 'Nice, you kept your streak today')
+            : s.current ? L('حافظ عليها اليوم: شارك رابطك أو ذكّر أحد متقدميك', 'Keep it alive today: share your link or nudge an applicant')
+              : L('ابدأ سلسلة جديدة اليوم: متقدّم واحد أو تذكير واحد يكفي', 'Start a streak today: one applicant or one reminder is enough')}</span>
+        </div>
+      </div>
+      <div className="sk-days" aria-label={L('آخر 14 يوماً', 'Last 14 days')}>
+        {s.last14.map(d => <i key={d.d} className={d.on ? 'on' : ''} title={d.d} />)}
+      </div>
+      <div className="sk-meta">
+        <span><Medal size={15} /> {L(`أفضل سلسلة: ${s.best} يوم`, `Best: ${s.best} days`)}</span>
+        {goal && <span className="sk-goal"><span className="sk-bar"><i style={{ width: `${(s.current / goal) * 100}%` }} /></span>{L(`${goal - s.current} يوم لشارة ${goal} أيام`, `${goal - s.current} to the ${goal}-day badge`)}</span>}
+      </div>
+    </section>
   )
 }

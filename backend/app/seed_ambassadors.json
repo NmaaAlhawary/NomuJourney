@@ -1,0 +1,212 @@
+[
+ {
+  "code": "TTU-01",
+  "name_ar": "ريم الزعبي",
+  "name_en": "Reem Zoubi",
+  "gender": "f",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-02",
+  "name_ar": "إياد المعايطة",
+  "name_en": "Iyad Maaytah",
+  "gender": "m",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-03",
+  "name_ar": "نادين الربيحات",
+  "name_en": "Nadeen Rbeihat",
+  "gender": "f",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-04",
+  "name_ar": "كرم الشرع",
+  "name_en": "Karam Sharaa",
+  "gender": "m",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-05",
+  "name_ar": "تالا الدعجة",
+  "name_en": "Tala Daajeh",
+  "gender": "f",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-06",
+  "name_ar": "آدم القضاة",
+  "name_en": "Adam Qudah",
+  "gender": "m",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-07",
+  "name_ar": "حلا الكركي",
+  "name_en": "Hala Karaki",
+  "gender": "f",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-08",
+  "name_ar": "وسيم الطويسي",
+  "name_en": "Waseem Twaissi",
+  "gender": "m",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-09",
+  "name_ar": "لين البطاينة",
+  "name_en": "Leen Btoush",
+  "gender": "f",
+  "uni": "ttu"
+ },
+ {
+  "code": "TTU-10",
+  "name_ar": "رامي الفايز",
+  "name_en": "Rami Fayez",
+  "gender": "m",
+  "uni": "ttu"
+ },
+ {
+  "code": "MUT-01",
+  "name_ar": "روان القضاة",
+  "name_en": "Rawan Qudah",
+  "gender": "f",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-02",
+  "name_ar": "نزار الكركي",
+  "name_en": "Nizar Karaki",
+  "gender": "m",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-03",
+  "name_ar": "ياسمين الطويسي",
+  "name_en": "Yasmeen Twaissi",
+  "gender": "f",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-04",
+  "name_ar": "فارس البطاينة",
+  "name_en": "Fares Btoush",
+  "gender": "m",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-05",
+  "name_ar": "ألاء الفايز",
+  "name_en": "Alaa Fayez",
+  "gender": "f",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-06",
+  "name_ar": "طارق الشوبكي",
+  "name_en": "Tareq Shobaki",
+  "gender": "m",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-07",
+  "name_ar": "هيا العجارمة",
+  "name_en": "Haya Ajarmeh",
+  "gender": "f",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-08",
+  "name_ar": "شادي الحمايدة",
+  "name_en": "Shadi Hamaideh",
+  "gender": "m",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-09",
+  "name_ar": "رغد الزعبي",
+  "name_en": "Raghad Zoubi",
+  "gender": "f",
+  "uni": "mutah"
+ },
+ {
+  "code": "MUT-10",
+  "name_ar": "منذر المعايطة",
+  "name_en": "Munther Maaytah",
+  "gender": "m",
+  "uni": "mutah"
+ },
+ {
+  "code": "AHU-01",
+  "name_ar": "ديما الشوبكي",
+  "name_en": "Dima Shobaki",
+  "gender": "f",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-02",
+  "name_ar": "أيمن العجارمة",
+  "name_en": "Ayman Ajarmeh",
+  "gender": "m",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-03",
+  "name_ar": "غدير الحمايدة",
+  "name_en": "Ghadeer Hamaideh",
+  "gender": "f",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-04",
+  "name_ar": "جهاد الزعبي",
+  "name_en": "Jihad Zoubi",
+  "gender": "m",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-05",
+  "name_ar": "سلمى المعايطة",
+  "name_en": "Salma Maaytah",
+  "gender": "f",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-06",
+  "name_ar": "هاشم الربيحات",
+  "name_en": "Hashem Rbeihat",
+  "gender": "m",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-07",
+  "name_ar": "لمى الشرع",
+  "name_en": "Lama Sharaa",
+  "gender": "f",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-08",
+  "name_ar": "عدي الدعجة",
+  "name_en": "Odai Daajeh",
+  "gender": "m",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-09",
+  "name_ar": "جود القضاة",
+  "name_en": "Joud Qudah",
+  "gender": "f",
+  "uni": "ahu"
+ },
+ {
+  "code": "AHU-10",
+  "name_ar": "مالك الكركي",
+  "name_en": "Malek Karaki",
+  "gender": "m",
+  "uni": "ahu"
+ }
+]

@@ -53,7 +53,8 @@ def test_ambassador_sees_only_own(client):
     h = {"Authorization": f"Bearer {tok}"}
     b = client.get("/api/ambassador/bootstrap", headers=h).json()
     assert len(b["mine"]) == 1 and "phone" not in b["mine"][0]["info"]
-    assert b["board"] == [{"referral": "MUT-01", "sprint": 0}]
+    assert [{k: x[k] for k in ("referral", "sprint")} for x in b["board"]] == [{"referral": "MUT-01", "sprint": 0}]
+    assert "phone" not in str(b["board"]) and len(b["ambassadors"]) == 30
     assert client.post("/api/auth/ambassador", json={"code": "XYZ-99"}).status_code == 401
 
 
@@ -64,3 +65,13 @@ def test_viewer_cannot_decide_and_team_rules(client, staff):
     v = client.post("/api/auth/staff", json={"email": "v@htux.org", "password": "viewer-pass-1"}).json()["token"]
     assert client.put("/api/admin/decisions/D001", json={"decision": "accept"}, headers={"Authorization": f"Bearer {v}"}).status_code == 403
     assert client.put("/api/admin/staff", json=[{"email": "v@htux.org", "name": "V", "role": "viewer"}], headers=staff).status_code == 422
+
+
+def test_assign_ambassadors(client, staff):
+    r = client.post("/api/admin/ambassadors", json={"nameAr": "سفير جديد", "nameEn": "New One", "uni": "ttu"}, headers=staff)
+    assert r.status_code == 201 and r.json()["code"] == "TTU-11"
+    assert client.patch("/api/admin/ambassadors/TTU-11", json={"uni": "ahu"}, headers=staff).json()["uni"] == "ahu"
+    assert client.post("/api/auth/ambassador", json={"code": "TTU-11"}).status_code == 200
+    client.patch("/api/admin/ambassadors/TTU-11", json={"active": False}, headers=staff)
+    assert client.post("/api/auth/ambassador", json={"code": "TTU-11"}).status_code == 401
+    assert client.post("/api/admin/ambassadors", json={"nameAr": "x", "uni": "nowhere"}, headers=staff).status_code == 422

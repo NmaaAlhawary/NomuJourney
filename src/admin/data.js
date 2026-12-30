@@ -17,6 +17,7 @@ export async function loadAdmin() {
     apps: b.applications, decisions: b.decisions, notes: b.notes, ratings: b.ratings, tags: b.tags, log: b.log,
     inbox: b.inbox, settings: b.settings || {}, staff: b.staff, templates: b.templates || {}, me: b.me,
   })
+  setAmbassadors(b.ambassadors)
   setQuiz(b.quiz)
 }
 
@@ -51,7 +52,7 @@ const AMB_M_AR = ['طارق', 'فارس', 'نزار', 'رامي', 'وسيم', '�
 const AMB_M_EN = ['Tareq', 'Fares', 'Nizar', 'Rami', 'Waseem', 'Adam', 'Karam', 'Iyad', 'Malek', 'Odai', 'Hashem', 'Jihad', 'Ayman', 'Munther', 'Shadi']
 const AMB_L_AR = ['الزعبي', 'البطاينة', 'الشرع', 'العجارمة', 'الكركي', 'المعايطة', 'الفايز', 'الدعجة', 'الحمايدة', 'الطويسي', 'الربيحات', 'الشوبكي', 'القضاة']
 const AMB_L_EN = ['Zoubi', 'Btoush', 'Sharaa', 'Ajarmeh', 'Karaki', 'Maaytah', 'Fayez', 'Daajeh', 'Hamaideh', 'Twaissi', 'Rbeihat', 'Shobaki', 'Qudah']
-export const AMBASSADORS = Object.entries(UNI_PREFIX).flatMap(([uni, p], u) =>
+const SEED_AMBASSADORS = Object.entries(UNI_PREFIX).flatMap(([uni, p], u) =>
   Array.from({ length: 10 }, (_, i) => {
     const n = u * 10 + i, f = n % 2 === 0, k = (n * 7) % 15, l = (n * 5 + u) % 13
     return {
@@ -59,6 +60,37 @@ export const AMBASSADORS = Object.entries(UNI_PREFIX).flatMap(([uni, p], u) =>
       nameAr: `${(f ? AMB_F_AR : AMB_M_AR)[k]} ${AMB_L_AR[l]}`, nameEn: `${(f ? AMB_F_EN : AMB_M_EN)[k]} ${AMB_L_EN[l]}`,
     }
   }))
+
+// The real list lives in the database (add, move university, deactivate from the dashboard);
+// `AMBASSADORS` is a live binding, replaced by what the API returns. The seed only shapes the example data.
+export let AMBASSADORS = SEED_AMBASSADORS.map(a => ({ ...a, active: true }))
+export const activeAmbassadors = () => AMBASSADORS.filter(a => a.active !== false)
+export function setAmbassadors(list) { if (Array.isArray(list) && list.length) AMBASSADORS = list }
+export async function addAmbassador(body) {
+  const a = await api('/admin/ambassadors', { method: 'POST', token: tok(), body })
+  AMBASSADORS = [...AMBASSADORS, a]; logLocal('ambassador', null, `added ${a.code}`)
+  return a
+}
+export async function updateAmbassador(code, patch) {
+  const a = await api(`/admin/ambassadors/${encodeURIComponent(code)}`, { method: 'PATCH', token: tok(), body: patch })
+  AMBASSADORS = AMBASSADORS.map(x => x.code === code ? a : x)
+  return a
+}
+
+// ---------- streaks: consecutive days with at least one referral or reminder ----------
+// The streak stays alive through today: a run that ended yesterday still counts until midnight.
+export const STREAK_GOALS = [3, 7, 14, 30]
+export function streak(days) {
+  const set = new Set(days.filter(Boolean))
+  const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+  const from = set.has(day(0)) ? 0 : set.has(day(1)) ? 1 : -1
+  let current = 0
+  if (from >= 0) while (set.has(day(from + current))) current++
+  let best = 0, run = 0, prev = null
+  for (const d of [...set].sort()) { run = prev && (new Date(d) - new Date(prev)) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d }
+  const next = STREAK_GOALS.find(g => g > current) || null
+  return { current, best, today: set.has(day(0)), next, last14: Array.from({ length: 14 }, (_, i) => ({ d: day(13 - i), on: set.has(day(13 - i)) })) }
+}
 
 // ---------- seeded example applicants ----------
 function rng(seed) {
@@ -95,7 +127,7 @@ export function demoApplicants() {
     const faculty = pick(FACS)
     const ranked = rankPathways(answers, faculty)
     const chosen = r() < 0.75 ? ranked[0].k : pick(Object.keys(PATHWAYS))
-    const amb = AMBASSADORS.filter(a => a.uni === uni)
+    const amb = SEED_AMBASSADORS.filter(a => a.uni === uni)
     const day = Math.floor(r() * 9) // days since applying
     const sprint = Math.min(7, Math.max(0, Math.round(Math.min(day, 7) * (0.35 + r() * 0.75))))
     out.push({

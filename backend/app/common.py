@@ -3,7 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .config import STAFF_INITIAL_PASSWORD
-from .models import Application, Decision, LogEntry, Message, Setting, Staff
+import json
+from pathlib import Path
+
+from .models import Ambassador, Application, Decision, LogEntry, Message, Setting, Staff
 from .security import hash_password
 
 SEED_STAFF = [
@@ -63,8 +66,19 @@ def put_setting(db: Session, key: str, value):
         db.add(Setting(key=key, value=value))
 
 
+UNI_PREFIX = {"ttu": "TTU", "mutah": "MUT", "ahu": "AHU"}
+
+
+def amb_json(a: Ambassador) -> dict:
+    return {"code": a.code, "nameAr": a.name_ar, "nameEn": a.name_en, "gender": a.gender, "uni": a.uni, "active": a.active}
+
+
 def seed(db: Session):
     if db.scalar(select(Staff).limit(1)) is None:
         for email, name, role, uni in SEED_STAFF:
             db.add(Staff(email=email, name=name, role=role, uni=uni, password_hash=hash_password(STAFF_INITIAL_PASSWORD)))
+        db.commit()
+    if db.scalar(select(Ambassador).limit(1)) is None:
+        for a in json.loads((Path(__file__).parent / "seed_ambassadors.json").read_text()):
+            db.add(Ambassador(**a))
         db.commit()

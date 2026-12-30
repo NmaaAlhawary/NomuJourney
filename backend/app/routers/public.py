@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 from ..common import app_json, decision_json, get_setting, iso, log, message_json, staff_json
 from ..config import ALLOWED_UPLOADS, MAX_UPLOAD
 from ..db import get_db
-from ..models import Application, Decision, Message, Staff, StoredFile
-from ..security import AMBASSADOR_CODE, check_password, make_token, read_token
+from ..models import Ambassador, Application, Decision, Message, Staff, StoredFile
+from ..security import check_password, make_token, read_token
 
 router = APIRouter(prefix="/api")
 
@@ -49,11 +49,11 @@ class AmbLogin(BaseModel):
 
 
 @router.post("/auth/ambassador")
-def ambassador_login(body: AmbLogin):
-    code = body.code.strip().upper()
-    if not AMBASSADOR_CODE.match(code):
+def ambassador_login(body: AmbLogin, db: Session = Depends(get_db)):
+    a = db.get(Ambassador, body.code.strip().upper())
+    if not a or not a.active:
         raise HTTPException(401, "Unknown ambassador code")
-    return {"token": make_token("amb", code)}
+    return {"token": make_token("amb", a.code)}
 
 
 # ---------- uploads ----------
