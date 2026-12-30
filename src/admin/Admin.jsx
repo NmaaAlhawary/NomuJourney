@@ -160,6 +160,7 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
   // last 14 days
   const days = Array.from({ length: 14 }, (_, k) => { const d = new Date(Date.now() - (13 - k) * 864e5).toISOString().slice(0, 10); return { d, n: rows.filter(a => a.submittedAt.slice(0, 10) === d).length } })
   const maxDay = Math.max(1, ...days.map(x => x.n))
+  const week = days.slice(7).reduce((n, x) => n + x.n, 0)
   const funnel = [
     [L('قدّموا', 'Applied'), rows.length, '#9E0430', () => go('applicants')],
     [L('بدأوا التحدي', 'Started sprint'), rows.filter(a => a.sprint > 0).length, '#C8102E', () => go('applicants', { sort: 'sprint' })],
@@ -177,10 +178,14 @@ function Overview({ rows, cfg, needReview, go, onOpen }) {
         </span>
       </div>
       <div className="kpis">
-        <Kpi icon={<Users size={20} />} value={rows.length} label={L('طلب', 'applications')} />
-        <Kpi icon={<Armchair size={20} />} value={`${accepted.length} / ${cfg.seatsPerUni * 3}`} label={L(`مقعد مشغول (${cfg.seatsPerUni} لكل جامعة)`, `seats filled (${cfg.seatsPerUni} per university)`)} />
-        <Kpi icon={<AlertTriangle size={20} />} value={needReview} label={L('بحاجة لمراجعة', 'need review')} tone="warn" />
-        <Kpi icon={<UserCheck size={20} />} value={`${pct(women)}%`} label={L('نساء (الهدف 50%)', 'women (target 50%)')} />
+        <Kpi icon={<Users size={20} />} value={rows.length} label={L('طلب', 'applications')}
+          sub={L(`${week} هذا الأسبوع · ${days[13].n} اليوم`, `${week} this week · ${days[13].n} today`)} />
+        <Kpi icon={<Armchair size={20} />} value={`${accepted.length} / ${cfg.seatsPerUni * 3}`} label={L('مقعد مشغول', 'seats filled')}
+          bar={(accepted.length / (cfg.seatsPerUni * 3)) * 100} sub={L(`${cfg.seatsPerUni} لكل جامعة`, `${cfg.seatsPerUni} per university`)} />
+        <Kpi icon={<AlertTriangle size={20} />} value={needReview} label={L('بحاجة لمراجعة', 'need review')} tone="warn"
+          sub={L(`${rows.filter(a => !a.decision).length} بلا قرار بعد`, `${rows.filter(a => !a.decision).length} not decided yet`)} />
+        <Kpi icon={<UserCheck size={20} />} value={`${pct(women)}%`} label={L('نساء', 'women')} tone={pct(women) >= 50 ? 'ok' : ''}
+          bar={pct(women)} mark={50} sub={L('الهدف 50%', 'target 50%')} />
       </div>
 
       <div className="todo">
