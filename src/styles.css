@@ -2533,3 +2533,18 @@ h1, h2, .hero2-title, .sec-head h2 { text-wrap: balance; }
 .b-bar i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--primary) 70%, var(--surface)); }
 .board-row.me .b-bar i { background: var(--primary); }
 .board-row.me { border-color: var(--line); border-inline-end: 0; border-inline-start: 0; border-bottom: 0; }
+
+/* seats heat map: four levels — green most, yellow, blue, red fewest */
+.st-cell.lv-4, .st-legend .lv-4 { --lv: #1F9D55; }
+.st-cell.lv-3, .st-legend .lv-3 { --lv: #D9A400; }
+.st-cell.lv-2, .st-legend .lv-2 { --lv: #3E7BD8; }
+.st-cell.lv-1, .st-legend .lv-1 { --lv: #D6384B; }
+.st-cell[class*="lv-"] { background: color-mix(in srgb, var(--lv) 13%, var(--surface)); border-color: color-mix(in srgb, var(--lv) 22%, transparent); }
+.st-cell[class*="lv-"] small { color: color-mix(in srgb, var(--lv) 75%, #000); }
+.st-cell[class*="lv-"]:hover { border-color: var(--lv); }
+.st-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.st-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.st-legend i { width: 14px; height: 14px; border-radius: 5px; background: color-mix(in srgb, var(--lv) 22%, var(--surface)); border: 1.5px solid var(--lv); }
+.st-cell b, .st-total b { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.st-cell b span, .st-total b span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.st-cell { align-content: center; min-height: 64px; }

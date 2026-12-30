@@ -25,6 +25,8 @@ export function Seats({ rows, cfg, go, onOpen, refresh }) {
   const { L, pw } = useApp()
   const count = (list, d) => list.filter(a => a.decision?.decision === d).length
   const accepted = rows.filter(a => a.decision?.decision === 'accept')
+  // four bands of how many applied, relative to the busiest cell: green most, then yellow, blue, red least
+  const level = h => h >= 0.75 ? 4 : h >= 0.5 ? 3 : h >= 0.25 ? 2 : 1
   const maxCell = Math.max(1, ...Object.keys(PATHWAYS).flatMap(k => UNIS.map(u => rows.filter(a => a.pathway === k && a.info.uni === u).length)))
   return (
     <>
@@ -39,6 +41,11 @@ export function Seats({ rows, cfg, go, onOpen, refresh }) {
           sub={L('مرتبة بالنقاط أسفل الصفحة', 'ranked by score below')} />
       </div>
       <section className="dcard">
+        <div className="st-legend">
+          <span>{L('عدد الطلبات:', 'Applications:')}</span>
+          <span><i className="lv-4" />{L('الأعلى', 'Most')}</span><span><i className="lv-3" />{L('مرتفع', 'High')}</span>
+          <span><i className="lv-2" />{L('متوسط', 'Medium')}</span><span><i className="lv-1" />{L('الأقل', 'Fewest')}</span>
+        </div>
         <div className="seat-table">
           <div className="st-row st-head">
             <span>{L('المسار', 'Pathway')}</span>
@@ -53,12 +60,12 @@ export function Seats({ rows, cfg, go, onOpen, refresh }) {
                 {UNIS.map(u => {
                   const c = inPath.filter(a => a.info.uni === u)
                   return (
-                    <button key={u} className={`st-cell ${c.length ? '' : 'empty'}`} style={{ '--h': c.length / maxCell }} onClick={() => go('applicants', { uni: u, path: k })} title={L('افتح المتقدمين', 'Open applicants')}>
-                      <b>{c.length}</b><small>{count(c, 'accept') ? L(`${count(c, 'accept')} مقبول`, `${count(c, 'accept')} accepted`) : L('طلب', 'applications')}</small>
+                    <button key={u} className={`st-cell ${!c.length ? 'empty' : `lv-${level(c.length / maxCell)}`}`} onClick={() => go('applicants', { uni: u, path: k })} title={L('افتح المتقدمين', 'Open applicants')}>
+                      <b>{c.length} <span>{L('طلب', 'apps')}</span></b>{count(c, 'accept') > 0 && <small>{L(`${count(c, 'accept')} مقبول`, `${count(c, 'accept')} accepted`)}</small>}
                     </button>
                   )
                 })}
-                <span className="st-total"><b>{inPath.length}</b><small>{count(inPath, 'accept') ? L(`${count(inPath, 'accept')} مقبول`, `${count(inPath, 'accept')} accepted`) : L('طلب', 'apps')}</small></span>
+                <span className="st-total"><b>{inPath.length} <span>{L('طلب', 'apps')}</span></b>{count(inPath, 'accept') > 0 && <small>{L(`${count(inPath, 'accept')} مقبول`, `${count(inPath, 'accept')} accepted`)}</small>}</span>
               </div>
             )
           })}
