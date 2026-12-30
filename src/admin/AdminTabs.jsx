@@ -409,7 +409,7 @@ export function SettingsTab({ refresh }) {
           <p className="dash-muted small">{L('الحالات القريبة من الحدود وكل حالة عليها علامة تذهب لمراجعة بشرية دائماً.', 'Cases near a threshold and every flagged case always go to a human review.')}</p>
           <h3 className="set-sub">{L('أهداف الوصول (طلبات من كل محافظة)', 'Reach targets (applications per governorate)')}</h3>
           <div className="set-grid">
-            {[['karak', 'الكرك', 'Karak'], ['tafilah', 'الطفيلة', 'Tafilah'], ['maan', 'معان', "Ma'an"], ['aqaba', 'العقبة', 'Aqaba']].map(([g, ar, en]) => (
+            {[['karak', 'الكرك', 'Karak'], ['tafilah', 'الطفيلة', 'Tafilah'], ['maan', 'معان', "Ma'an"]].map(([g, ar, en]) => (
               <label key={g} className="set-field"><span>{L(ar, en)}</span><input type="number" min={0} value={f.reach?.[g] ?? ''} onChange={e => set('reach', { ...f.reach, [g]: +e.target.value || 0 })} dir="ltr" /></label>
             ))}
           </div>
